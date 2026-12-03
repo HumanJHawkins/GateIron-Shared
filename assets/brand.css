@@ -80,7 +80,7 @@ p { margin: 0 0 0.9rem; }
   font: inherit;
   font-weight: 600;
   font-size: 0.92rem;
-  padding: 0.45em 1.1em;
+  padding: calc(var(--gi-btn-pad-y) - 0.1em) calc(var(--gi-btn-pad-x) - 0.1em);
   border-radius: var(--radius-pill);
   border: 1.5px solid var(--accent);
   background: var(--accent);
@@ -116,14 +116,15 @@ p { margin: 0 0 0.9rem; }
 /* ---------------- forms ---------------- */
 label {
   display: block;
-  margin: 1.1rem 0 0.3rem;
+  margin: var(--gi-label-space) 0 var(--gi-label-gap);
   font-weight: 600;
   font-size: 0.93rem;
 }
 input, textarea, select {
   width: 100%;
-  padding: 0.55rem 0.7rem;
+  padding: var(--gi-field-pad-y) var(--gi-field-pad-x);
   font: inherit;
+  line-height: var(--gi-field-line);
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--field-border);
@@ -157,7 +158,7 @@ td form > button, .row-actions form > button { margin-top: 0; }
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 0 1rem;
 }
-.field-pair > div > label:first-child { margin-top: 1.1rem; }
+.field-pair > div > label:first-child { margin-top: var(--gi-label-space); }
 
 /* ---------------- cards, notices, dialogs ---------------- */
 .card {
@@ -196,7 +197,7 @@ table { border-collapse: collapse; width: 100%; }
 .table-wrap table { min-width: 42rem; }
 th, td {
   text-align: left;
-  padding: 0.55rem 0.7rem;
+  padding: var(--gi-cell-pad-y) var(--gi-cell-pad-x);
   border-bottom: 1px solid var(--border-color);
   vertical-align: top;
 }
