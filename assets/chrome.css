@@ -129,7 +129,8 @@
   --bar-bg: rgba(245, 239, 227, 0.82);
 
   /* brand.css's measures: the page, running text, a form. */
-  --shell: 96rem;
+  /* The page grows with the window: all of it to 1536px, 1728px of a 1920 window, 1800px from 2160 (GN-2453). */
+  --shell: clamp(96rem, 48rem + 50vw, 112.5rem);
   --gi-measure: 42rem;
   --gi-form-width: clamp(36rem, 28.8rem + 24vw, 75rem);
 

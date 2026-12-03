@@ -486,8 +486,10 @@ Every GateIron page uses the window it is given. A page that leaves most of a wi
 does so because of what it holds, not by default.
 
 - Running text keeps a reading measure: `.prose` and `main.narrow`, `--gi-measure` (42rem).
-- Tables, grids, boards and lists of records take the width there is: `main` runs to `--shell`
-  (96rem); a page that needs more sets its own `main { max-width: none }`.
+- Tables, grids, boards and lists of records take the width there is: `main` runs to `--shell`,
+  `clamp(96rem, 48rem + 50vw, 112.5rem)`: the whole window to 1536px, 1728px of a 1920px window, and
+  1800px from a 2160px window up, as Amazon's search results do. A page that needs more sets its own
+  `main { max-width: none }`.
 - A form is a column `--gi-form-width` wide: `clamp(36rem, 28.8rem + 24vw, 75rem)`, about 60% of a
   1280px window, 48% of 1920px and 42% of 2560px, by the window, never the screen. Fields that are
   one thing (first and last name; city, state and ZIP) go in a `.field-pair`, which sets them side by

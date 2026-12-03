@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.29.0 — 2026-12-03
+
+- Page width (GN-2453): `--shell` is `clamp(96rem, 48rem + 50vw, 112.5rem)` (was 96rem): the whole
+  window to 1536px, 1728px of a 1920px window, 1800px from a 2160px window up, by the window.
+  Running text keeps `--gi-measure`.
+
 ## 0.28.0 — 2026-12-02
 
 - Density (GN-1881): tokens on `:root` in `chrome.css` for field padding and line height, the space
