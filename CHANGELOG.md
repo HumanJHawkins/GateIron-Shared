@@ -3,6 +3,17 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.28.0 — 2026-12-02
+
+- Density (GN-1881): tokens on `:root` in `chrome.css` for field padding and line height, the space
+  above a label and below it, table cell padding and button padding, read by `brand.css`'s fields,
+  labels, `th`/`td`, `.btn` and bare buttons. Cozy (the sizes until now) by default and wherever a
+  pointer is coarse; Compact where the only pointer is fine and hovers (a mouse): fields about 1.9
+  times the text height, a label 0.5rem below the field above it, tighter rows and buttons.
+- Form width (GN-1879): `--gi-form-width` is `clamp(36rem, 28.8rem + 24vw, 75rem)` (was 48rem), set
+  by the window. Wider than a phone, a date, time, number, select or sized input in a form takes its
+  content's width (not in a table cell). `.field-pair` is the mark for fields that are one thing.
+
 ## 0.27.0 — 2026-11-16
 
 - Under 13 (GN-2092): `fillAccount` with `account.under13: true` sets `<html data-gi-under13>`, and

@@ -131,7 +131,7 @@
   /* brand.css's measures: the page, running text, a form. */
   --shell: 96rem;
   --gi-measure: 42rem;
-  --gi-form-width: 48rem;
+  --gi-form-width: clamp(36rem, 28.8rem + 24vw, 75rem);
 
   /* Density (GN-1881): Cozy, for touch, here; Compact, for a mouse, under the scale below. */
   --gi-field-pad-y: 0.55rem;     /* an input's, select's or textarea's padding */
