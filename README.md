@@ -488,8 +488,12 @@ does so because of what it holds, not by default.
 - Running text keeps a reading measure: `.prose` and `main.narrow`, `--gi-measure` (42rem).
 - Tables, grids, boards and lists of records take the width there is: `main` runs to `--shell`
   (96rem); a page that needs more sets its own `main { max-width: none }`.
-- A form is a column of `--gi-form-width` (48rem); `.field-pair` sets fields side by side as it
-  widens.
+- A form is a column `--gi-form-width` wide: `clamp(36rem, 28.8rem + 24vw, 75rem)`, about 60% of a
+  1280px window, 48% of 1920px and 42% of 2560px, by the window, never the screen. Fields that are
+  one thing (first and last name; city, state and ZIP) go in a `.field-pair`, which sets them side by
+  side as the form widens; unrelated fields never share a line. Wider than a phone, a short field (a
+  date, time, number, select, or an input given a `size`, as a code is) is as wide as what it holds.
+  A phone keeps one column.
 - A dialog or a settings page is as wide as its content needs.
 
 ## Density

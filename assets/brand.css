@@ -1,4 +1,4 @@
-@import url('chrome.css?v=0.27.0');
+@import url('chrome.css?v=0.28.0');
 
 /* GateIron house style for a whole page: chrome.css (tokens, faces, bar, account menu, buttons,
    footer) and the element rules below. A page with its own layout loads chrome.css alone.
@@ -153,6 +153,8 @@ td form > button, .row-actions form > button { margin-top: 0; }
 
 :where(form > button[type="submit"]) { margin-top: 1.4rem; }
 
+/* Fields that are one thing (first and last name; city, state and ZIP) share a line as the form
+   widens; nothing else does. */
 .field-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -239,6 +241,12 @@ td.num { white-space: nowrap; color: var(--text-muted); font-variant-numeric: ta
 
 /* ---------------- compact density ---------------- */
 body.gi-compact main { padding-top: 1rem; }
+
+/* Wider than a phone, a short field (a date, a number, a code given a size, a select) is as wide as
+   what it holds. A field in a table keeps its cell's width. */
+@media (min-width: 721px) {
+  form :is(select, input:is([type="date"], [type="time"], [type="month"], [type="week"], [type="number"], [size])):not(td *, th *) { width: auto; max-width: 100%; }
+}
 
 /* ---------------- narrow screens ---------------- */
 @media (max-width: 720px) {
