@@ -1,0 +1,26 @@
+# Started by hand only (GitHub Actions are a spot check, not a gate): gh workflow run test.yml --ref main
+name: test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The *.browser.test.js files skip without Firefox, so a missing one must fail here instead.
+      - run: firefox --version
+      - run: npm test 2>&1 | tee test.log
+        shell: bash
+      - name: No test skipped
+        run: grep -q '^ℹ skipped 0$' test.log
