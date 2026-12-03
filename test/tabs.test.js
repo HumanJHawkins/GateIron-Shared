@@ -8,7 +8,7 @@ const A = 'aaaa1111';
 const B = 'bbbb2222';
 const GONE = 'cccc3333';
 const req = (url, headers = {}, method = 'GET') => ({ url, method, protocol: 'https', headers: { host: 'site.test', ...headers } });
-const read = (r, more) => tabs.readTab(r, { header: 'X-Site-Account', keys: [B, A], gone: [GONE], ...more });
+const read = (r, more) => tabs.readTab(r, { header: 'X-Site-Account', keys: [B, A], gone: [GONE], default: B, ...more });
 
 test('au leaves the address the routes read, wherever it sits in the query', () => {
   assert.deepEqual(tabs.stripParam(`/x?au=${A}`), { url: '/x', key: A });
@@ -86,15 +86,28 @@ test('list cookies read under either name; the gone list keeps each key once, ne
   assert.equal(tabs.addGone(Array.from({ length: 12 }, (_, i) => `k000000${i}`.slice(-8)), A).length, tabs.GONE_MAX);
 });
 
-test('a site with no default: naming none is signed out of nothing, and a header is never a typed link', () => {
+test('with no default, naming none is signed out of nothing; a header is never a typed link', () => {
   const r = tabs.readTab(req('/p'), { keys: [A, B], default: null });
   assert.equal(r.key, null);
   assert.equal(r.signedOut, false);
+  // A typed link naming a key never held here is the default's, and there is none.
+  const typed = tabs.readTab(req('/p?au=zzzz9999', { 'sec-fetch-dest': 'document', 'sec-fetch-site': 'none' }), { keys: [A], default: null });
+  assert.deepEqual([typed.key, typed.signedOut, typed.keep], [null, false, null]);
+  // A default not signed in here is none.
+  assert.equal(tabs.readTab(req('/p'), { keys: [A], default: GONE }).key, null);
+  // The site says which account is the default: the order of keys says nothing.
+  assert.throws(() => tabs.readTab(req('/p'), { keys: [A] }), /needs default/);
   // No Sec-Fetch headers (an old browser, a test client): a header still marks a background request.
-  const h = tabs.readTab(req('/api/me', { 'x-site-account': 'zzzz9999' }), { header: 'X-Site-Account', keys: [A] });
+  const h = tabs.readTab(req('/api/me', { 'x-site-account': 'zzzz9999' }), { header: 'X-Site-Account', keys: [A], default: A });
   assert.equal(h.signedOut, true);
   assert.equal(h.background, true);
-  assert.doesNotThrow(() => tabs.readTab({ method: 'GET', headers: {} }, { keys: [] }));
+  assert.doesNotThrow(() => tabs.readTab({ method: 'GET', headers: {} }, { keys: [], default: null }));
+});
+
+test('with no default, the one account left keeps its prefix until it is chosen', () => {
+  assert.equal(tabs.pathFor({ keep: A }, [A], null), A);
+  assert.equal(tabs.pathFor({ keep: A }, [A], A), null);
+  assert.equal(tabs.pathFor({ keep: A }, [A, B], A), A);
 });
 
 test('on the path, a page with no prefix is the default\'s, whatever page it came from; a picture still takes its page\'s', () => {

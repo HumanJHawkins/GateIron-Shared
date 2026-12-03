@@ -117,9 +117,9 @@ ping from any site, or half a minute after a `gone=1` that no new page follows.
 A browser holds several accounts and each tab acts as its own (GateIron.com
 docs/SIGN-IN-FOR-PRODUCTS.md, "Several accounts on one browser"). The site mints
 an opaque key per browser and account and keeps the list in two readable cookies
-(the keys signed in here, the default first; the keys signed out here). Where the
-accounts are kept, how many (GateIron's are 5), and what a sign-in or sign-out
-writes stay the site's. `gateiron-shared/tabs` is the server half, `assets/tabs.js`
+(the keys signed in here; the keys signed out here). Where the accounts are kept,
+how many (GateIron's are 5), and what a sign-in or sign-out writes stay the
+site's. `gateiron-shared/tabs` is the server half, `assets/tabs.js`
 the browser half.
 
 A tab's account is the start of its address: `/u/<key>/shop/cart`. The server
@@ -129,6 +129,12 @@ uses (link, form, `fetch`, XHR, `location.href = 'next'`, `pushState`) carries t
 account with nothing wrapped. A page is under its prefix while the browser holds
 more than one account, or its account is not the default; otherwise under none.
 
+The default is the account a tab naming none is: the one signed in or chosen
+last. When it signs out, in any tab or any site, there is none until another
+signs in or is chosen, and a tab naming none is signed out. No tab falls to
+another account: a tab acting as an account that signs out stays signed out,
+with its Sign In offering the accounts still here.
+
 ### The server
 
 ```js
@@ -137,9 +143,10 @@ app.use(tabs.pathTab({ bare: ['/oauth/'] }));         // first, before any route
 // ...after the session:
 app.use((req, res, next) => {
   const keys = keysHere(req);
-  req.tab = tabs.readTab(req, { keys, gone: goneHere(req) });
+  const def = defaultHere(req);                       // signed in or chosen last; null once it signs out
+  req.tab = tabs.readTab(req, { keys, gone: goneHere(req), default: def });
   tabs.keepPath(res, () => req.tab.keep);             // every redirect stays under the tab's key
-  const want = tabs.pathFor(req.tab, keys, keys[0]);
+  const want = tabs.pathFor(req.tab, keys, def);
   if (req.method === 'GET' && want !== req.tabPath && !req.tab.background && req.accepts('html')) {
     tabs.keepPath(res, want);
     return res.redirect(302, req.originalUrl);        // the page under the right prefix, or none
@@ -161,8 +168,9 @@ app.use((req, res, next) => {
   A response written outside Express's `res.send` (oidc-provider's own pages,
   `res.sendFile`) gets no `<base>`: keep its addresses absolute.
 - `readTab(req, { keys, gone, default })` answers `{ asked, source, key,
-  signedOut, keep, background }`. `key` is the account to serve. A request
-  naming none is the default's, and so is a shared or typed link naming a key
+  signedOut, keep, background }`. `default` is required: the site's default, or
+  `null` for none. `key` is the account to serve. A request
+  naming none is the default's (with none, signed out), and so is a shared or typed link naming a key
   this browser never held (`pathFor` then moves it to the address with none). On
   the path, a page with no prefix is the default's whatever page it came from (a
   redirect keeps an older page's Referer); a picture or frame with none takes its
@@ -199,6 +207,10 @@ The site's rules:
 - After a sign-in, redirect under the new account's key (`keepPath(res, key)`),
   so the tab that signed in becomes it; with one account here, under none. A popup
   sign-in's last page sends the new key to its opener, which calls `adopt(key)`.
+  A sign-in or a choice makes the account the default. A sign-out of the default
+  (this site's own, or a back-channel notice) leaves none.
+- After a sign-out, redirect under the key that signed out, so the tab stays
+  signed out as it.
 - The gone list holds what the server ended: the site's own sign-outs, and the
   keys its back-channel logout removed, kept server-side and written into the
   cookie on the browser's next answer. A key the browser names that the server
@@ -208,9 +220,6 @@ The site's rules:
   (helmet's default).
 - Cookie helpers: `readList(req, name)` reads `name` or `__Host-name`;
   `cookieName(name, secure)` is the one to write.
-- A site where a tab naming none can be signed out with accounts still here
-  (GateIron.com, after its current account signs out) writes the keys list with
-  a leading `.` (`.k1.k2`) and passes `default: null` to `readTab`.
 
 ### The browser
 
@@ -226,12 +235,12 @@ request. It tells the site's other tabs when an account signs out (a form
 matching `signOutSelector`, `form[action*="logout"]`, or `leaving()` before a
 sign-out made by `fetch`): that account's tabs get a `gateiron:leaving` event on
 `document` to save drafts, then `onSignedOut(key)` (the default reloads). It
-moves a tab whose account stops being the default under its prefix (address and
-`<base>`); sessionStorage keeps the account the tab last had at each address,
+moves a tab under its prefix (address and `<base>`) once another account signs
+in here; sessionStorage keeps the account the tab last had at each address,
 prefix or not, so Back or Reload to one from before the move goes under that
 prefix too. All of this needs the tab's key: a page drawn without the meta's key
 (one served ahead of the session) calls `adopt(key)` once it learns it, or the
-tab stays the default's and follows whichever account becomes the default. A site needs no copy of its own. `history.state` is the site's alone. And a
+tab stays the default's, and signed out while there is none. A site needs no copy of its own. `history.state` is the site's alone. And a
 link or history entry meaning this page (`""`, `?page=2`, `#main`), which the
 base would send to the front page, stays on the page.
 
@@ -267,13 +276,11 @@ it skips the page's own `<base href="/">`. Run it over the HTML the site renders
 too (each page a test signs in to), which finds what the lint cannot. `rel`,
 `rootRelative` and `STATIC` also import by name.
 
-### Sites still on `au`
+### Tabs from before the path
 
-`mode: 'param'` (the default) is 0.19.0's: `data-header`, `data-gone-cookie` and
-`au` on the address, each link, form and script navigation, the header on fetch
-and XHR, sessionStorage through Reload and Back; on the server
-`keepOnRedirect(res, keep)` and `withParam`. It goes once every site is on the
-path.
+The browser's `mode: 'param'` left in 0.30.0. `readTab` still reads `au` and a
+site's header, from tabs and addresses made before a site moved, and `pathFor`
+moves such a page under its prefix.
 
 ## API
 

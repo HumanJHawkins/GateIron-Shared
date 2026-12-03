@@ -2,7 +2,7 @@
 // ONE ACCOUNT PER TAB, the server half (the browser half is assets/tabs.js; GateIron.com docs/SIGN-IN-FOR-PRODUCTS.md,
 // "Several accounts on one browser"). Plain functions over an Express request: which account a request names, and
 // whether it is served as that account, as the browser's default or signed out. Where the accounts are kept, how many,
-// and what a sign-in or sign-out writes stay each site's own.
+// which is the default, and what a sign-in or sign-out writes stay each site's own.
 //
 // A tab names its account by the path, /u/<key>/... (pathTab), and each page's <base href> makes every relative
 // address it uses carry it. The `au` parameter, the site's header and the Referer are read too, for sites still on
@@ -125,20 +125,22 @@ const cookieName = (name, secure) => (secure ? `__Host-${name}` : name);
  * Which account this request is for. Takes `param` out of req.url first, so no route, page or redirect built from
  * req.url or req.query carries it twice.
  *
- * opts: header (the site's, e.g. 'X-NH-Account'), keys (the keys signed in on this browser, the default first), gone
- * (the keys signed out here, by this browser or by the server), default (keys[0]; null where a tab naming none is
- * signed out), param ('au'), pattern, origin (this site's, for the Referer; default the request's own).
+ * opts: default (required: the account signed in or chosen last, while it is signed in here; null once it signs out,
+ * until another signs in or is chosen), keys (the keys signed in on this browser), gone (the keys signed out here, by
+ * this browser or by the server), header (the site's, e.g. 'X-NH-Account'), param ('au'), pattern, origin (this
+ * site's, for the Referer; default the request's own).
  *
  * Returns { asked, source, key, signedOut, keep, background }:
  * - asked: the key the request names, by `source` 'path', 'param', 'header' or 'referer', or null.
- * - key: the account to serve: asked when signed in here; the default (keys[0]) when it names none, or when it is a
- *   shared or typed link naming a key this browser never held; null when signed out.
+ * - key: the account to serve: asked when signed in here; the default when it names none, or when it is a shared or
+ *   typed link naming a key this browser never held; null when signed out or when there is no default.
  * - signedOut: it names an account not signed in here. A background request (fetch, XHR, EventSource, beacon) so
  *   answered gets a 401, never a redirect to sign in and never the default account.
  * - keep: the key every redirect of this answer names (keepOnRedirect).
  */
 function readTab(req, opts) {
   const o = Object.assign({ param: 'au', pattern: KEY, keys: [], gone: [] }, opts);
+  if (o.default === undefined) { throw new TypeError('gateiron-shared tabs: readTab needs default, the account signed in or chosen last, or null'); }
   const stripped = stripParam(String(req.url || ''), o.param, o.pattern);
   if (typeof req.url === 'string') { req.url = stripped.url; }
   const get = (h) => (typeof req.get === 'function' ? req.get(h) : (req.headers || {})[h.toLowerCase()]);
@@ -162,7 +164,7 @@ function readTab(req, opts) {
   const background = dest === 'empty' || source === 'header';
   const page = !background && req.method === 'GET' && (dest === undefined || dest === 'document');
   const linked = fetchSite === undefined || fetchSite === 'none' || fetchSite === 'cross-site';
-  const def = o.default !== undefined ? o.default : o.keys[0] || null;
+  const def = o.keys.includes(o.default) ? o.default : null;
   if (!asked) { return { asked, source, key: def, signedOut: false, keep: null, background }; }
   if (o.keys.includes(asked)) { return { asked, source, key: asked, signedOut: false, keep: asked, background }; }
   // A shared or typed address naming a key never signed in here is the default's. One this site's own page sent, or
