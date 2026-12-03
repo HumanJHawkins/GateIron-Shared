@@ -492,6 +492,20 @@ does so because of what it holds, not by default.
   widens.
 - A dialog or a settings page is as wide as its content needs.
 
+## Density
+
+Controls are drawn at one of two densities, chosen by the pointer, never by the window: Cozy, for
+touch, and Compact, for a mouse (SAP Fiori's Cozy and Compact). Compact applies where the primary
+pointer is fine and hovers and no pointer is coarse (`(pointer: fine) and (hover: hover)`, not
+`(any-pointer: coarse)`); a touchscreen laptop, a tablet with a mouse, or a browser that reports no
+pointer stays Cozy. Compact fields are about 1.9 times the text's height, a label sits 0.5rem below
+the field above it, and table rows and buttons are tighter.
+
+The sizes are tokens on `:root` in `chrome.css`, which `brand.css`'s fields, labels, table cells and
+buttons read: `--gi-field-pad-y`, `--gi-field-pad-x`, `--gi-field-line`, `--gi-label-space`,
+`--gi-label-gap`, `--gi-cell-pad-y`, `--gi-cell-pad-x`, `--gi-btn-pad-y`, `--gi-btn-pad-x`. A site's
+own control that should follow the density reads them too.
+
 ## Bar and footer sizes
 
 The bar's height and the footer's mark follow the window's height: their minimum up to 400px tall,
