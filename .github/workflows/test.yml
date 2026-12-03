@@ -1,8 +1,12 @@
-# Started by hand only (GitHub Actions are a spot check, not a gate): gh workflow run test.yml --ref main
+# Public, so its runners cost nothing: every push to main, weekly, or by hand (gh workflow run test.yml --ref main)
 name: test
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 14 * * 1'   # Mondays 14:17 UTC
 
 permissions:
   contents: read
