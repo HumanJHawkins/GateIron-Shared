@@ -1,8 +1,9 @@
 'use strict';
-// One account per tab by path (/u/<key>/), in headless Firefox: pathTab and tabs.js mode "path" against a small site
-// whose "accounts" are the keys in its list cookie. Relative addresses keep the tab's account under its <base href>
-// with nothing wrapped; a tab whose account stops being the default moves under its prefix; a sign-out in one tab
-// reaches the others; links that mean this page stay on it. Skipped without Firefox.
+// One account per tab by path (/u/<key>/), in headless Firefox: pathTab and tabs.js against a small site whose
+// "accounts" are the keys in its list cookie and whose default is the key in its td cookie (a real site keeps it in its
+// session). Relative addresses keep the tab's account under its <base href> with nothing wrapped; a tab moves under its
+// prefix once another account signs in; a sign-out in one tab reaches the others; once the default signs out, no tab
+// falls to another account; links that mean this page stay on it. Skipped without Firefox.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -34,7 +35,8 @@ const server = http.createServer((req, res) => {
   pathTab(req, res, () => {
     const keys = tabs.readList(req, 'tk');
     const gone = tabs.readList(req, 'tg');
-    const t = tabs.readTab(req, { keys, gone, origin: `http://${req.headers.host}` });
+    const def = tabs.readList(req, 'td')[0] || null;
+    const t = tabs.readTab(req, { keys, gone, default: def, origin: `http://${req.headers.host}` });
     tabs.keepPath(res, t.keep);
     const url = new URL(req.url, 'http://x');
     log.push({ method: req.method, path: url.pathname, query: url.search, tabPath: req.tabPath, source: t.source, key: t.key });
@@ -45,12 +47,12 @@ const server = http.createServer((req, res) => {
     if (url.pathname.startsWith('/mail/')) { res.redirect(302, '/next?from=mail'); return; }
     if (url.pathname === '/logout') {
       const left = keys.filter((k) => k !== t.key);
-      res.setHeader('set-cookie', [`tk=${left.join('.')}; path=/`, `tg=${tabs.addGone(gone, t.key).join('.')}; path=/`]);
+      res.setHeader('set-cookie', [`tk=${left.join('.')}; path=/`, `tg=${tabs.addGone(gone, t.key).join('.')}; path=/`, `td=${t.key === def ? '' : def || ''}; path=/`]);
       res.redirect(303, '/next');
       return;
     }
-    // A page belongs under its tab's prefix while the browser holds more than one account or another default.
-    const want = tabs.pathFor(t, keys, keys[0] || null);
+    // A page belongs under its tab's prefix while the browser holds more than one account or another default, or none.
+    const want = tabs.pathFor(t, keys, def);
     if (req.method === 'GET' && want !== req.tabPath) { tabs.keepPath(res, want); res.redirect(302, req.url); return; }
     res.setHeader('content-type', 'text/html; charset=utf-8');
     // Firefox keeps no form state for a no-store page.
@@ -77,7 +79,8 @@ const until = async (fn, what) => {
   }
   throw new Error(`never: ${what}`);
 };
-const cookies = (t, list, goneList = '') => t.eval(`(document.cookie = 'tk=${list}; path=/', document.cookie = 'tg=${goneList}; path=/', true)`);
+// The keys signed in, the keys signed out, and the default: the first key unless given.
+const cookies = (t, list, goneList = '', def = list.split('.')[0]) => t.eval(`(document.cookie = 'tk=${list}; path=/', document.cookie = 'tg=${goneList}; path=/', document.cookie = 'td=${def}; path=/', true)`);
 const at = (t) => t.eval('location.pathname + location.search + location.hash');
 const served = (t) => t.eval('document.body ? document.body.dataset.served : ""');
 const click = (t, id) => t.eval(`(document.getElementById('${id}').click(), true)`);
@@ -147,7 +150,7 @@ test('links that mean this page stay on it under the base', async (t) => {
   assert.equal(await at(tab), `/u/${B}/deep/page?p=3`);
 });
 
-test('a tab whose account stops being the default moves under its prefix; another tab\'s sign-out reaches it', async (t) => {
+test('a tab moves under its prefix once another account signs in; another tab\'s sign-out reaches it', async (t) => {
   if (!ff) { t.skip('Firefox is not installed'); return; }
   const one = await ff.tab();
   await one.go(`${base}/blank`);
@@ -172,6 +175,48 @@ test('a tab whose account stops being the default moves under its prefix; anothe
   await click(three, 'outgo');
   await until(async () => (await served(one)) === 'none', 'tab one signed out');
   assert.match(await at(one), new RegExp(`^/u/${A}/`));
+});
+
+test('once the default signs out no tab falls to another account: a tab naming none is signed out until one is chosen', async (t) => {
+  if (!ff) { t.skip('Firefox is not installed'); return; }
+  const one = await ff.tab();
+  await one.go(`${base}/blank`);
+  await cookies(one, `${A}.${B}`);
+  await one.go(`${base}/u/${B}/page`);
+  await loaded(one, `/u/${B}/page`);
+  // A, the default, signs out in its own tab.
+  const two = await ff.tab();
+  await two.go(`${base}/page`);
+  await loaded(two, `/u/${A}/page`);
+  assert.equal(await served(two), A);
+  await click(two, 'outgo');
+  await loaded(two, `/u/${A}/next`);
+  assert.equal(await served(two), 'none');
+  // B's tab keeps B and its prefix, through Reload.
+  await one.reload();
+  await loaded(one, `/u/${B}/page`);
+  assert.equal(await served(one), B);
+  assert.equal(await one.eval('document.querySelector("base").getAttribute("href")'), `/u/${B}/`);
+  // A typed address naming none is signed out, not B.
+  const three = await ff.tab();
+  await three.go(`${base}/page`);
+  await loaded(three, '/page');
+  assert.equal(await served(three), 'none');
+  // B is chosen: it is the default, and its page goes under none.
+  await cookies(three, B);
+  await three.go(`${base}/page`);
+  await loaded(three, '/page');
+  assert.equal(await served(three), B);
+  await one.go(`${base}/u/${B}/page`);
+  await loaded(one, '/page');
+  assert.equal(await served(one), B);
+});
+
+test('a tab starting with mode "param" is refused', async (t) => {
+  if (!ff) { t.skip('Firefox is not installed'); return; }
+  const tab = await ff.tab();
+  await tab.go(`${base}/blank`);
+  assert.match(await tab.eval('(() => { try { GateIronTabs.start({ mode: "param", keysCookie: "tk", channel: "x" }, { GateIronTab: null }); return "started"; } catch (e) { return e.message; } })()'), /left in 0\.30\.0/);
 });
 
 test('Reload or Back to an entry from before the tab moved under its prefix opens as the tab\'s account', async (t) => {
@@ -208,8 +253,9 @@ test('the account a tab last had at an address is the one a Reload keeps, after 
   await tab.go(`${base}/page`);
   await loaded(tab, '/page');
   assert.equal(await served(tab), A);
-  // B signs in in this tab, then A signs out elsewhere: B is the only account, and the page loses its prefix.
-  await cookies(tab, `${A}.${B}`);
+  // B signs in in this tab, then A signs out elsewhere: B is the only account and the default, and the page loses its
+  // prefix.
+  await cookies(tab, `${B}.${A}`);
   await tab.go(`${base}/u/${B}/page`);
   await loaded(tab, `/u/${B}/page`);
   await cookies(tab, B);

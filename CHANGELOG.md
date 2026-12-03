@@ -3,6 +3,17 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.30.0 — 2026-12-03
+
+- One rule for a tab naming none (GN-1726): the default is the account signed in or chosen last, and once it signs
+  out there is none until another signs in or is chosen; such a tab is signed out, and no tab falls to another
+  account. **Breaking:** `readTab` requires `default` (the site's, or `null`) and throws without it; the order of
+  `keys` no longer names it. The keys cookie's leading `.` is gone: `assets/tabs.js` reads no default from it, and
+  keeps a tab under its prefix while another account is signed in or while its own is signed out.
+- **Breaking:** the browser's `mode: 'param'` is gone (every site is on the path); `start` throws for it, and
+  `header`, `goneCookie`, `param`, `skipSelector` and `observe` are no longer options. `readTab` still reads `au` and a
+  site's header from tabs made before a site moved.
+
 ## 0.29.0 — 2026-12-03
 
 - Page width (GN-2453): `--shell` is `clamp(96rem, 48rem + 50vw, 112.5rem)` (was 96rem): the whole
