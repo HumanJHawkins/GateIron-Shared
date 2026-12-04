@@ -27,6 +27,7 @@
     modifiedLabel: 'Modified',
     savedText: 'Saved',
     failedText: 'Could not save',
+    failedRowText: 'Could not save. Try again.',
     accountLabel: 'Manage your GateIron account'
   };
   var TYPES = ['switch', 'radio', 'select', 'number', 'range', 'action'];
@@ -91,6 +92,7 @@
       + '<' + labelTag + ' class="gi-settings-label" id="' + labelId + '"' + (labelTag === 'label' ? ' for="' + fid + '"' : '') + '>' + esc(row.label) + '</' + labelTag + '>'
       + (row.description ? '<p class="gi-settings-desc" id="' + fid + '-desc">' + esc(row.description) + '</p>' : '')
       + (row.locked ? '<p class="gi-settings-lock" id="' + fid + '-lock">' + esc(row.locked) + '</p>' : '')
+      + '<p class="gi-settings-failed" data-gi-row-failed hidden>' + esc(w.failedRowText) + '</p>'
       + '</div>'
       + '<div class="gi-settings-control">' + (own ? String(row.controlHtml) : control(row, fid, labelId, describedBy)) + '</div>'
       + (!resettable || row.locked ? '' : '<div class="gi-settings-state"><span class="gi-settings-modified">' + esc(w.modifiedLabel) + '</span>'
@@ -196,9 +198,17 @@
     window.setTimeout(function () { status.textContent = text; }, 50);
   }
 
-  /** Saved, or Could not save, announced for a save the site made itself (a controlHtml row). */
+  // A row's failed save shows under it until the row next saves (GN-2542); the status line above
+  // already tells a screen reader.
+  function rowSaved(row, ok) {
+    var line = row && row.querySelector('[data-gi-row-failed]');
+    if (line) { line.hidden = !!ok; }
+  }
+
+  /** Saved, or Could not save, announced and shown on the row, for a save the site made itself (a controlHtml row). */
   function say(el, ok) {
     var rootEl = el.closest('[data-gi-settings]');
+    rowSaved(el.closest('.gi-settings-row'), ok);
     announce(rootEl, rootEl.getAttribute(ok ? 'data-saved' : 'data-failed'));
   }
 
@@ -322,6 +332,7 @@
       if (num && (num.value === '' || !num.validity.valid)) {
         put(row, before);
         mark(row);
+        rowSaved(row, false);
         say(rootEl.getAttribute('data-failed'));
         return;
       }
@@ -335,6 +346,7 @@
           answered = true;
           if (ok) { row.setAttribute('data-saved-value', str(value)); } else { put(row, before); }
           mark(row);
+          rowSaved(row, ok);
           say(rootEl.getAttribute(ok ? 'data-saved' : 'data-failed'));
         }
       } }));
@@ -342,7 +354,7 @@
     function act(row) {
       rootEl.dispatchEvent(new CustomEvent('gi-settings-change', { bubbles: true, detail: {
         id: row.getAttribute('data-gi-row'), action: true,
-        done: function (ok) { say(rootEl.getAttribute(ok ? 'data-saved' : 'data-failed')); }
+        done: function (ok) { rowSaved(row, ok); say(rootEl.getAttribute(ok ? 'data-saved' : 'data-failed')); }
       } }));
     }
     // The site puts its own control back to its default, then calls done; the mark clears on done(true).
@@ -354,6 +366,7 @@
           if (answered) { return; }
           answered = true;
           if (ok) { markModified(row, false); }
+          rowSaved(row, ok);
           say(rootEl.getAttribute(ok ? 'data-saved' : 'data-failed'));
         }
       } }));

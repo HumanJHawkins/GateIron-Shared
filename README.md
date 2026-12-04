@@ -471,7 +471,7 @@ on load, and `GateIronSettings.wire(el)` wires one added later.
   (`?as=<sub>`), for everything about the account itself. A site's page holds only its own settings.
 - The words are options, with these defaults: `title` Preferences, `searchLabel` Search preferences,
   `navLabel` Categories, `emptyText` No preferences match, `resetLabel` Reset, `modifiedLabel` Modified,
-  `savedText` Saved, `failedText` Could not save, `accountLabel` Manage your GateIron account,
+  `savedText` Saved, `failedText` Could not save, `failedRowText` Could not save. Try again. (shown under a row whose save failed), `accountLabel` Manage your GateIron account,
   `backLabel` the title.
 - `settings.css` lists its custom properties at its top.
 

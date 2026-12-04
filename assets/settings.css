@@ -55,6 +55,8 @@
 .gi-settings-label { display: block; font-weight: 600; }
 .gi-settings-desc, .gi-settings-lock { margin: 0.15rem 0 0; color: var(--text-muted); font-size: 0.92rem; }
 .gi-settings-lock { color: var(--gi-settings-lock, var(--text-muted)); font-style: italic; }
+.gi-settings-failed { margin: 0.15rem 0 0; color: var(--urgent); font-size: 0.92rem; font-weight: 600; }
+.gi-settings-failed[hidden] { display: none; }
 .gi-settings-modified { color: var(--gi-settings-modified, var(--accent)); font-size: 0.85rem; font-weight: 600; }
 .gi-settings-modified::before { content: "\25CF\00a0"; }
 .gi-settings-hit { background: var(--gi-settings-hit-bg, var(--warn-bg)); color: inherit; border-radius: 2px; }

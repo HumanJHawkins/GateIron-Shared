@@ -3,6 +3,13 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.31.0 — 2026-12-03
+
+- Settings (GN-2542): a row whose save fails shows "Could not save. Try again." under its label until that row next
+  saves, besides the status a screen reader hears. The word is `failedRowText`; the line is `.gi-settings-failed`.
+  `GateIronSettings.say(el, false)` shows it on a `controlHtml` row too.
+- `brand.css` imports this release's `chrome.css` (0.30.0's still named 0.29.0).
+
 ## 0.30.0 — 2026-12-03
 
 - One rule for a tab naming none (GN-1726): the default is the account signed in or chosen last, and once it signs
