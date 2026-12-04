@@ -113,8 +113,12 @@ test('a save: Saved announced and the mark follows; a failed one puts the contro
   await settle(120);
   assert.equal(await tab.eval(`document.getElementById('gi-set-level').value`), '6', 'refused: back to the saved value');
   assert.equal(await tab.eval(`document.querySelector('[data-gi-settings-status]').textContent`), 'Could not save');
+  assert.equal(await visible(tab, '[data-gi-row=level] [data-gi-row-failed]'), true, 'the failure shows on the row');
+  assert.equal(await tab.eval(`document.querySelector('[data-gi-row=level] [data-gi-row-failed]').textContent`), 'Could not save. Try again.');
   await tab.eval('window.answer = true');
   await tab.eval(`document.querySelector('[data-gi-row=level] .gi-settings-reset').click()`);
+  await settle(120);
+  assert.equal(await visible(tab, '[data-gi-row=level] [data-gi-row-failed]'), false, 'and clears on the next save');
   assert.deepEqual((await tab.eval('window.told')).at(-1), { id: 'level', value: 8, reset: true });
   assert.equal(await modified(), false);
   assert.equal(await tab.eval(`document.activeElement.id`), 'gi-set-level', 'focus goes to the control Reset changed');
@@ -134,6 +138,7 @@ test('a number left empty or out of range is not sent: the saved one comes back'
   assert.deepEqual(await tab.eval('window.told'), [], 'nothing sent');
   assert.equal(await tab.eval(`document.querySelector('[data-gi-row=volume]').classList.contains('gi-settings-is-modified')`), false);
   assert.equal(await tab.eval(`document.querySelector('[data-gi-settings-status]').textContent`), 'Could not save');
+  assert.equal(await visible(tab, '[data-gi-row=volume] [data-gi-row-failed]'), true, 'shown on the row');
   await enter('7');
   assert.deepEqual(await tab.eval('window.told'), [{ id: 'volume', value: 7, reset: false }]);
   await tab.close();
