@@ -1,4 +1,4 @@
-@import url('chrome.css?v=0.31.0');
+@import url('chrome.css?v=0.32.0');
 
 /* GateIron house style for a whole page: chrome.css (tokens, faces, bar, account menu, buttons,
    footer) and the element rules below. A page with its own layout loads chrome.css alone.
@@ -89,14 +89,14 @@ p { margin: 0 0 0.9rem; }
 }
 :where(main button:not(.btn, .linkish)):hover { background: var(--accent-hover); }
 :where(main button:not(.btn, .linkish)):active:not(:disabled) { transform: translateY(1px) scale(0.97); filter: brightness(0.88); }
-@media (prefers-reduced-motion: reduce) { :where(main button:not(.btn, .linkish)):active:not(:disabled) { transform: none; } }
+@media (prefers-reduced-motion: reduce) { :where(:root:not([data-reduce-motion="off"])) :where(main button:not(.btn, .linkish)):active:not(:disabled) { transform: none; } }
 /* Sent and waiting (forms.js data-busy), as .btn in chrome.css: readable, with chrome.css's spinner. */
 :where(main button:not(.btn, .linkish))[aria-busy="true"]:disabled { opacity: 0.85; cursor: progress; }
 :where(main button:not(.btn, .linkish))[aria-busy="true"]::before {
   content: ""; width: 0.9em; height: 0.9em; flex: none; border: 2px solid currentColor; border-right-color: transparent;
   border-radius: 50%; animation: gi-spin 0.7s linear infinite;
 }
-@media (prefers-reduced-motion: reduce) { :where(main button:not(.btn, .linkish))[aria-busy="true"]::before { animation-duration: 2.5s; } }
+@media (prefers-reduced-motion: reduce) { :where(:root:not([data-reduce-motion="off"])) :where(main button:not(.btn, .linkish))[aria-busy="true"]::before { animation-duration: 2.5s; } }
 
 :where(main button:not(.btn, .linkish)):disabled { opacity: 0.45; cursor: not-allowed; }
 :where(main button:not(.btn, .linkish)):disabled:hover { background: var(--accent); }
@@ -253,6 +253,7 @@ body.gi-compact main { padding-top: 1rem; }
   main { padding: 1.25rem 0.9rem 3rem; }
 }
 
+/* A root with data-reduce-motion="off" (the person's own setting) keeps its motion whatever the device asks. */
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  :where(:root:not([data-reduce-motion="off"])), :where(:root:not([data-reduce-motion="off"])) * { transition: none !important; }
 }

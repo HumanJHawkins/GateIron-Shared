@@ -610,7 +610,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn { transition: none; }
-  .btn:hover, .btn:active:not(:disabled) { transform: none; }
-  .btn[aria-busy="true"]::before { animation-duration: 2.5s; }
+  :where(:root:not([data-reduce-motion="off"])) .btn { transition: none; }
+  :where(:root:not([data-reduce-motion="off"])) .btn:hover, :where(:root:not([data-reduce-motion="off"])) .btn:active:not(:disabled) { transform: none; }
+  :where(:root:not([data-reduce-motion="off"])) .btn[aria-busy="true"]::before { animation-duration: 2.5s; }
 }

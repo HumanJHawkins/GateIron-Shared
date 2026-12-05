@@ -155,6 +155,6 @@
 .gi-contact-after a:hover { text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gi-contact-field input, .gi-contact-field textarea, .gi-contact-arrow { transition: none; }
-  .gi-contact-submit:hover .gi-contact-arrow { transform: none; }
+  :where(:root:not([data-reduce-motion="off"])) .gi-contact-field input, :where(:root:not([data-reduce-motion="off"])) .gi-contact-field textarea, :where(:root:not([data-reduce-motion="off"])) .gi-contact-arrow { transition: none; }
+  :where(:root:not([data-reduce-motion="off"])) .gi-contact-submit:hover .gi-contact-arrow { transform: none; }
 }
