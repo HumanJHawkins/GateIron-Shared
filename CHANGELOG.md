@@ -3,6 +3,16 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.33.0 — 2026-12-05
+
+- Editor and Markdown (GN-2594): NotUserError's editor, for any site. `assets/editor.js` (a module) turns a
+  `textarea[data-editor]` into the editor with its row of buttons, writing Markdown to the textarea; the Tiptap
+  bundle it loads is `assets/vendor/tiptap/tiptap.min.js`, with `LICENSES.txt`. `configureEditors` takes a site's
+  own words and extensions, `mountEditors` wires boxes added later. `markdown.js` (`gateiron-shared/markdown`) draws
+  the same dialect on the server: `renderMarkdown`, `createMarkdown`, `literalTyping`, `asTyped`, `taskLines`,
+  `shapeOf`, `HIGHLIGHTS`. `markdown.css` and `editor.css` draw them. markdown-it, markdown-it-ins and
+  markdown-it-mark are now dependencies.
+
 ## 0.32.0 — 2026-12-05
 
 - Reduce Motion Off (GN-2585): every `prefers-reduced-motion: reduce` rule in `brand.css`, `chrome.css` and

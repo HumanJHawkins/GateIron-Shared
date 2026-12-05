@@ -11,6 +11,10 @@ carries none, all rights are reserved by GateIron, LLC.
 The fonts in assets/fonts are under the SIL Open Font License 1.1, whose texts
 are beside them.
 
+assets/vendor/tiptap/tiptap.min.js bundles Tiptap, ProseMirror, marked and the
+packages they use, each under its own licence; assets/vendor/tiptap/LICENSES.txt
+holds every one of them.
+
 assets/google-signin.svg is Google LLC's "Sign in with Google" button, unchanged
 from Google's signin-assets. It and the Google "G" in it are Google's
 trademarks. Neither the MIT License nor this repository grants any right to

@@ -1,0 +1,74 @@
+/* The editor (editor.js): a row of buttons over the text, in one box drawn like a text box. The textarea it writes to
+   sits under it, unseen. `.editor .editor-bar button` outranks the house style's main button pill. Load markdown.css
+   with it. */
+.editor { position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.editor:focus-within { border-color: var(--accent); }
+.editor textarea.editor-source { position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; min-height: 0; margin: 0;
+  padding: 0; border: 0; opacity: 0; pointer-events: none; resize: none; }
+.editor-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 4px;
+  border-bottom: 1px solid var(--border-color); background: var(--surface-2);
+  border-radius: var(--radius) var(--radius) 0 0; }
+.editor .editor-bar button.editor-btn { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 2rem; height: 2rem;
+  margin: 0; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text);
+  cursor: pointer; font: inherit; }
+.editor .editor-bar button.editor-btn:hover { background: var(--surface); border-color: var(--border-color); }
+.editor .editor-bar button.editor-btn[aria-pressed="true"] { background: var(--surface); border-color: var(--accent); color: var(--accent); }
+.editor .editor-bar button.editor-btn:disabled { opacity: 0.35; cursor: default; background: none; border-color: transparent; }
+.editor .editor-bar button.editor-btn:focus-visible, .editor-format:focus-visible, .editor .editor-bar button.editor-color:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.editor .editor-bar button.editor-btn svg { width: 1.15rem; height: 1.15rem; }
+.editor .editor-bar button.editor-btn[data-cmd="colors"] { width: 1.1rem; margin-left: -2px; }
+.editor .editor-bar button.editor-btn[data-cmd="colors"] svg { width: 0.85rem; }
+.editor-glyph { font-size: 1.02rem; line-height: 1; font-family: Georgia, 'Times New Roman', serif; }
+.editor-glyph.is-bold { font-weight: 800; font-family: inherit; }
+.editor-glyph.is-italic { font-style: italic; }
+.editor-glyph.is-underline { text-decoration: underline; text-underline-offset: 2px; }
+.editor-glyph.is-strike { text-decoration: line-through; }
+.editor-glyph.is-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.82rem; }
+.editor .editor-bar button.editor-btn .editor-swatch { position: absolute; left: 0.45rem; right: 0.45rem; bottom: 0.25rem; height: 0.2rem; border-radius: 1px; }
+.editor-swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; border: 1px solid var(--border-color); }
+.editor .editor-bar button.editor-btn .editor-swatch { width: auto; border: 0; }
+.editor-swatch.hl-yellow { background: var(--hl-yellow); }
+.editor-swatch.hl-green { background: var(--hl-green); }
+.editor-swatch.hl-blue { background: var(--hl-blue); }
+.editor-swatch.hl-pink { background: var(--hl-pink); }
+.editor-format { width: auto; height: 1.65rem; margin: 0 2px 0 0; padding: 0 1.6rem 0 0.45rem; font-size: 0.85rem; background-color: var(--surface); }
+.editor-sep { width: 1px; height: 1.3rem; margin: 0 3px; background: var(--border-color); }
+.editor-split { position: relative; display: inline-flex; align-items: center; }
+.editor-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; display: grid; gap: 2px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / 16%); }
+.editor-pop[hidden] { display: none; }
+.editor .editor-bar button.editor-color { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.3rem 0.6rem; border: 0; border-radius: 5px;
+  background: none; color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; white-space: nowrap; cursor: pointer; }
+.editor .editor-bar button.editor-color:hover, .editor .editor-bar button.editor-color:focus-visible { background: var(--surface-2); }
+.editor-link { grid-template-columns: 16rem auto auto; align-items: center; gap: 4px; }
+.editor-link input { margin: 0; padding: 0.3rem 0.5rem; font-size: 0.88rem; }
+.editor-link .btn { margin: 0; white-space: nowrap; }
+.editor-area .tiptap { min-height: 8rem; max-height: 70vh; overflow-y: auto; padding: 0.55rem 0.7rem; outline: none;
+  line-height: 1.55; }
+/* The bottom edge drags larger (Jeff, 2026-11-02, NUE-1366); New Request's details start larger. */
+.editor-area .tiptap { resize: vertical; }
+.editor-area .tiptap[style*="height"] { max-height: none; }
+.editor-area .tiptap a { cursor: text; }
+.editor-say { margin: 0; padding: 0.3rem 0.7rem; border-top: 1px solid var(--border-color); color: var(--urgent); font-size: 0.85rem; }
+@media (max-width: 560px) { .editor-link { grid-template-columns: 1fr; left: -6rem; } }
+
+/* What ProseMirror needs of a page, which Tiptap would otherwise inject as a <style> a strict CSP refuses. */
+/* What ProseMirror needs of a page, which Tiptap would otherwise inject as a <style> the CSP refuses. */
+.ProseMirror { position: relative; word-wrap: break-word; white-space: pre-wrap; white-space: break-spaces;
+  font-variant-ligatures: none; font-feature-settings: "liga" 0; }
+.ProseMirror [contenteditable="false"] { white-space: normal; }
+.ProseMirror pre { white-space: pre-wrap; }
+.ProseMirror td, .ProseMirror th { position: relative; }
+.ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(120 150 255 / 25%); pointer-events: none; }
+.ProseMirror-hideselection *::selection { background: transparent; }
+.ProseMirror-hideselection { caret-color: transparent; }
+.ProseMirror-selectednode { outline: 2px solid var(--accent); }
+img.ProseMirror-separator { display: inline !important; border: none !important; margin: 0 !important; }
+.ProseMirror-gapcursor { display: none; pointer-events: none; position: absolute; }
+.ProseMirror-gapcursor::after { content: ""; display: block; position: absolute; top: -2px; width: 20px;
+  border-top: 1px solid var(--text); animation: ProseMirror-cursor-blink 1.1s steps(2, start) infinite; }
+@keyframes ProseMirror-cursor-blink { to { visibility: hidden; } }
+.ProseMirror-focused .ProseMirror-gapcursor { display: block; }
+.tiptap .tableWrapper { overflow-x: auto; }
+
+/* The way out of the GateIron account, at the foot of the profile (NUE-374). */
