@@ -253,10 +253,34 @@ function selectorsOf(file) {
   return selectors;
 }
 
+// A root with data-reduce-motion="off" keeps its motion (GN-2585): every reduced-motion rule starts with this.
+const MOTION = ':where(:root:not([data-reduce-motion="off"]))';
+// A selector list split at its top-level commas, not those inside :where(...).
+const topLevel = (list) => { const out = ['']; let d = 0; for (const ch of list) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) out.push(''); else out[out.length - 1] += ch; } return out.map((x) => x.trim()).filter(Boolean); };
+const unmotion = (s) => (s.startsWith(MOTION + ' ') ? s.slice(MOTION.length + 1) : s);
+
+test('every prefers-reduced-motion rule skips a root with data-reduce-motion="off"', () => {
+  for (const file of ['brand.css', 'chrome.css', 'contact.css']) {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'assets', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const blocks = css.split('@media (prefers-reduced-motion: reduce)').slice(1);
+    assert.ok(blocks.length > 0, file);
+    for (const block of blocks) {
+      let depth = 0; let end = 0;
+      for (let i = 0; i < block.length; i++) { if (block[i] === '{') depth++; else if (block[i] === '}' && --depth === 0) { end = i; break; } }
+      const inner = block.slice(block.indexOf('{') + 1, end);
+      for (const m of inner.matchAll(/([^{}]+)\{/g)) {
+        for (const sel of topLevel(m[1])) {
+          assert.ok(sel.startsWith(MOTION), file + ': ' + sel);
+        }
+      }
+    }
+  }
+});
+
 // A site's own .brand or .avatar must not reach into the bar, and the bar's must not reach out.
 test('chrome.css styles nothing but its own gi- classes and data-gi- attributes, and .btn', () => {
   const selectors = selectorsOf('chrome.css');
-  const foreign = selectors.filter((s) => !/^:root/.test(s) && !/\.gi-|^\.btn|\[data-gi-/.test(s));
+  const foreign = selectors.map(unmotion).filter((s) => !/^:root/.test(s) && !/\.gi-|^\.btn|\[data-gi-/.test(s));
   assert.deepEqual(foreign, []);
   assert.ok(selectors.length > 50);
 });
@@ -455,7 +479,7 @@ test('contact.css styles nothing outside .gi-contact', () => {
   const selectors = [];
   const re = /([^{}]+)\{/g; let m;
   while ((m = re.exec(css))) { const s = m[1].trim(); if (s && !s.startsWith('@')) { selectors.push(...s.split(',').map((x) => x.trim())); } }
-  assert.deepEqual(selectors.filter((s) => !/^\.gi-contact/.test(s)), []);
+  assert.deepEqual(selectors.map(unmotion).filter((s) => !/^\.gi-contact/.test(s)), []);
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'contact.js')));
 });
 

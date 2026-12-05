@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.32.0 — 2026-12-05
+
+- Reduce Motion Off (GN-2585): every `prefers-reduced-motion: reduce` rule in `brand.css`, `chrome.css` and
+  `contact.css` skips a root with `data-reduce-motion="off"`. A site whose person chose Off sets that attribute on
+  `<html>` and keeps its motion on a device that asks for less.
+
 ## 0.31.0 — 2026-12-03
 
 - Settings (GN-2542): a row whose save fails shows "Could not save. Try again." under its label until that row next
