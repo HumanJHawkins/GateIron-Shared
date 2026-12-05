@@ -1,0 +1,40 @@
+/* The editor's Markdown as a page draws it (markdown.js), and the editor's own text (editor.css): one set of rules, so
+   the two look alike. A page's own text takes them under .md; the highlight colors apply wherever a mark.hl-* is.
+
+   Highlighter-pen colors, the same in dark mode, always with dark text on them: one per name in HIGHLIGHTS
+   (markdownDialect.js). Reskin by setting them on :root. */
+:root { --hl-yellow: #fff35c; --hl-green: #a8f57a; --hl-blue: #8fdcff; --hl-pink: #ff9fd2; --hl-text: #1c1a17; }
+.md > :first-child, .tiptap > :first-child { margin-top: 0; }
+.md > :last-child, .tiptap > :last-child { margin-bottom: 0; }
+.md p, .tiptap p { margin: 0 0 0.75em; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6,
+.tiptap h1, .tiptap h2, .tiptap h3 { margin: 0.9em 0 0.4em; line-height: 1.3; font-weight: 700; }
+.md h1, .tiptap h1 { font-size: 1.45em; }
+.md h2, .tiptap h2 { font-size: 1.25em; }
+.md h3, .md h4, .md h5, .md h6, .tiptap h3 { font-size: 1.1em; }
+.md ul, .md ol, .tiptap ul, .tiptap ol { margin: 0 0 0.75em; padding-left: 1.6em; }
+.md li > p, .tiptap li > p { margin: 0; }
+.md li > ul, .md li > ol, .tiptap li > ul, .tiptap li > ol { margin-bottom: 0; }
+/* A checklist: the box where the bullet was, the same in the page and the editor. Tiptap 3's task item is
+   an li with data-checked, its box in a label. */
+.md li.task-item, .tiptap li[data-checked] { list-style: none; margin-left: -1.4em; }
+.tiptap li[data-checked] { display: flex; gap: 0.35em; align-items: baseline; }
+.tiptap li[data-checked] > label { display: inline; margin: 0; font: inherit; }
+.tiptap li[data-checked] > div { flex: 1; min-width: 0; }
+.md .task-box { margin: 0 0.3em 0 0; vertical-align: -0.1em; }
+.md table, .tiptap table { border-collapse: collapse; margin: 0 0 0.75em; display: block; overflow-x: auto; max-width: 100%; }
+.md th, .md td, .tiptap th, .tiptap td { border: 1px solid var(--border-strong); padding: 0.25em 0.6em; text-align: left;
+  vertical-align: top; min-width: 3em; }
+.md th, .tiptap th { background: var(--surface-2); font-weight: 700; font-size: inherit; color: inherit;
+  text-transform: none; letter-spacing: normal; }
+.md mark, .tiptap mark { background: var(--hl-yellow); color: var(--hl-text); border-radius: 2px; padding: 0 0.1em; }
+.md code, .tiptap code { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 0.88em;
+  background: var(--surface-2); border-radius: 3px; padding: 0.08em 0.3em; overflow-wrap: anywhere; }
+.md pre, .tiptap pre { margin: 0 0 0.75em; padding: 0.6em 0.8em; background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-radius: 4px; overflow-x: auto; line-height: 1.45; }
+.md pre code, .tiptap pre code { background: none; padding: 0; font-size: 0.85em; white-space: pre-wrap; overflow-wrap: anywhere; }
+mark.hl-yellow, mark.hl-green, mark.hl-blue, mark.hl-pink { color: var(--hl-text); border-radius: 2px; padding: 0 0.1em; }
+mark.hl-yellow { background: var(--hl-yellow); }
+mark.hl-green { background: var(--hl-green); }
+mark.hl-blue { background: var(--hl-blue); }
+mark.hl-pink { background: var(--hl-pink); }
