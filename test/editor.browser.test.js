@@ -11,7 +11,8 @@ const path = require('node:path');
 const { firefox } = require('./lib/firefox');
 const { FORMATS } = require('./lib/formats');
 
-const ASSETS = path.join(__dirname, '..', 'assets');
+// GATEIRON_ASSETS: another copy of assets/, as test/minify.test.js runs this file against the minified one.
+const ASSETS = process.env.GATEIRON_ASSETS || path.join(__dirname, '..', 'assets');
 const PAGE = (extra) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>e</title>
 <link rel="stylesheet" href="/chrome.css"><link rel="stylesheet" href="/markdown.css"><link rel="stylesheet" href="/editor.css">
 ${extra || ''}<script type="module" src="/editor.js?v=7"></script></head>
@@ -113,5 +114,25 @@ test('a page configures its own words and extensions before the editor wires its
   assert.equal(await tab.eval(`document.querySelector('.editor-bar [data-cmd="italic"]').getAttribute('aria-label')`), 'Italic');
   assert.equal(await tab.eval('window.joined'), 1);
   assert.equal(await tab.eval(`document.querySelector('.editor').editor.extensionManager.extensions.some((x) => x.name === 'counted')`), true);
+  await tab.close();
+});
+
+test('a link typed without https:// leaves the form holding the editor able to send (GN-2597)', async (t) => {
+  if (!ff) { return t.skip('no Firefox'); }
+  const tab = await ff.tab();
+  await open(tab, base + '/');
+  const out = await tab.eval(`(() => {
+    const form = document.createElement('form');
+    document.querySelector('main').before(form);
+    form.append(document.querySelector('main'));
+    const e = document.querySelector('.editor').editor;
+    e.commands.setTextSelection({ from: 1, to: 5 });
+    const url = document.querySelector('.editor-url');
+    url.value = 'example.com/x';
+    url.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    return { valid: form.checkValidity(), md: document.getElementById('body').value };
+  })()`);
+  assert.equal(out.valid, true);
+  assert.equal(out.md, '[Some](https://example.com/x) **bold** words.');
   await tab.close();
 });

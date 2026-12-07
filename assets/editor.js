@@ -446,7 +446,7 @@ function editorToolbar(id) {
     <span class="editor-split">
       ${editorButton('link', 'link', editorSvg('link'), ' aria-haspopup="true" aria-expanded="false" aria-pressed="false"')}
       <span class="editor-pop editor-link" hidden>
-        <input type="url" class="editor-url" aria-label="${t('webAddress')}" placeholder="https://">
+        <input type="text" inputmode="url" class="editor-url" aria-label="${t('webAddress')}" placeholder="https://">
         <button type="button" class="btn btn-primary btn-small" data-link="apply">${t('apply')}</button>
         <button type="button" class="btn btn-quiet btn-small" data-link="remove">${t('removeLink')}</button>
       </span>
