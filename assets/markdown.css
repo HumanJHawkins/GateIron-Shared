@@ -1,9 +1,10 @@
 /* The editor's Markdown as a page draws it (markdown.js), and the editor's own text (editor.css): one set of rules, so
    the two look alike. A page's own text takes them under .md; the highlight colors apply wherever a mark.hl-* is.
 
-   Highlighter-pen colors, the same in dark mode, always with dark text on them: one per name in HIGHLIGHTS
-   (markdownDialect.js). Reskin by setting them on :root. */
+   Highlighter-pen colors, one per name in HIGHLIGHTS (markdownDialect.js): bright with dark text in light
+   mode, deep with light text in dark mode, each pair at least 4.5:1. Reskin by setting them on :root. */
 :root { --hl-yellow: #fff35c; --hl-green: #a8f57a; --hl-blue: #8fdcff; --hl-pink: #ff9fd2; --hl-text: #1c1a17; }
+:root.gi-dark, :root[data-gi-theme="dark"] { --hl-yellow: #6b5a00; --hl-green: #2e5e1a; --hl-blue: #12506e; --hl-pink: #74264f; --hl-text: #f4efe4; }
 .md > :first-child, .tiptap > :first-child { margin-top: 0; }
 .md > :last-child, .tiptap > :last-child { margin-bottom: 0; }
 .md p, .tiptap p { margin: 0 0 0.75em; }
