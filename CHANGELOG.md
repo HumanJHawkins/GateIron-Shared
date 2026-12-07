@@ -3,6 +3,10 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.35.1 — 2026-12-06
+
+- brand.css imports `chrome.css?v=0.35.1`; v0.35.0's tag still named 0.34.0 there. Use 0.35.1, not 0.35.0.
+
 ## 0.35.0 — 2026-12-06
 
 - Highlights (GN-2654): `--hl-yellow`, `--hl-green`, `--hl-blue`, `--hl-pink` and `--hl-text` have dark-mode
