@@ -1,6 +1,6 @@
 {
   "name": "gateiron-shared",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "description": "GateIron's house style: palette, faces, top bar, footer and components, shared by every GateIron site.",
   "license": "MIT",
   "author": "GateIron, LLC",
@@ -18,12 +18,16 @@
     "./eslint": "./eslint.js",
     "./markdown": "./markdown.js"
   },
+  "bin": {
+    "gateiron-minify": "minify.js"
+  },
   "files": [
     "chrome.js",
     "contact.js",
     "tabs.js",
     "eslint.js",
     "markdown.js",
+    "minify.js",
     "assets",
     "README.md",
     "CHANGELOG.md",
@@ -48,11 +52,11 @@
     "@tiptap/pm": "3.31.4",
     "@tiptap/starter-kit": "3.31.4",
     "@tiptap/suggestion": "3.31.4",
-    "esbuild": "0.28.2",
     "eslint": "^10.11.0",
     "marked": "17.0.6"
   },
   "dependencies": {
+    "esbuild": "0.28.2",
     "markdown-it": "15.0.3",
     "markdown-it-ins": "4.0.0",
     "markdown-it-mark": "4.0.0"

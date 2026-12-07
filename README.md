@@ -35,6 +35,23 @@ app.use('/brand', express.static(ASSETS, { maxAge: '365d', immutable: true }));
 Pass the package version as `assets.version` and cache hard. A new release is a
 new address.
 
+## Minify at build
+
+`gateiron-minify` minifies a site's served scripts and stylesheets, and this package's assets, in the
+Docker build. The step is optional: every file works unminified.
+
+```dockerfile
+COPY webroot ./webroot
+RUN npx gateiron-minify webroot node_modules/gateiron-shared/assets
+```
+
+`<dir>` alone is minified in place; `<dir>=<copy>` minifies a fresh copy and leaves `<dir>` alone,
+for running a site's tests against what production serves. Each `.js`, `.mjs` and `.css` is
+minified on its own, never bundled, so imports, an import map and a script's globals keep their
+names. Left as they are: anything under a `vendor/` folder, `*.min.js`, `*.min.css`, and each
+`--skip <path>` (relative to its `<dir>`), for a served file the server also reads or requires.
+esbuild is pinned in this package's dependencies.
+
 ## A page with its own layout
 
 `brand.css` styles the whole page: body, headings, links, bare buttons, form fields, tables, and
@@ -531,7 +548,11 @@ changes a role holds its pairings to the same.
 
 The footer's ground is dark in both schemes, and its gate is the light one.
 
-## Layout
+## Layout and Density
+
+The company standard for every GateIron site: width by the window, density by the pointer.
+
+### Width by window
 
 Every GateIron page uses the window it is given. A page that leaves most of a wide window empty
 does so because of what it holds, not by default.
@@ -549,7 +570,7 @@ does so because of what it holds, not by default.
   A phone keeps one column.
 - A dialog or a settings page is as wide as its content needs.
 
-## Density
+### Density by pointer
 
 Controls are drawn at one of two densities, chosen by the pointer, never by the window: Cozy, for
 touch, and Compact, for a mouse (SAP Fiori's Cozy and Compact). Compact applies where the primary

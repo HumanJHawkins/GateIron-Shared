@@ -3,6 +3,18 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.34.0 — 2026-12-06
+
+- Minify (GN-2649): `gateiron-minify` (`minify.js`, a bin) minifies the scripts and stylesheets a site serves,
+  and this package's assets, at Docker build time, in place or into a copy for the site's tests. Each file on
+  its own, never bundled; `vendor/`, `*.min.*` and `--skip` paths are left as they are. esbuild 0.28.2 is now a
+  dependency. README, Minify at build.
+- Editor (GN-2597): the link box is `type="text" inputmode="url"`, so an address typed without `https://` no
+  longer leaves the form holding the editor unable to send.
+- README: Layout and Density (GN-1878), one section stating the company standard, width by window and density
+  by pointer, as the CSS does it today.
+- `brand.css` imports this release's `chrome.css`.
+
 ## 0.33.0 — 2026-12-05
 
 - Editor and Markdown (GN-2594): NotUserError's editor, for any site. `assets/editor.js` (a module) turns a
