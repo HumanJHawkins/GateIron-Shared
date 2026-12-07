@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.35.0 — 2026-12-06
+
+- Highlights (GN-2654): `--hl-yellow`, `--hl-green`, `--hl-blue`, `--hl-pink` and `--hl-text` have dark-mode
+  values (deep colors under light text, each at least 5.9:1) wherever `.gi-dark` or `data-gi-theme="dark"`
+  is on the root. Light values are unchanged; the classes stay `hl-*`.
+
 ## 0.34.0 — 2026-12-06
 
 - Minify (GN-2649): `gateiron-minify` (`minify.js`, a bin) minifies the scripts and stylesheets a site serves,
