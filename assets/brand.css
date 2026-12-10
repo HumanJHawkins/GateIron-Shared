@@ -1,4 +1,4 @@
-@import url('chrome.css?v=0.35.1');
+@import url('chrome.css?v=0.36.0');
 
 /* GateIron house style for a whole page: chrome.css (tokens, faces, bar, account menu, buttons,
    footer) and the element rules below. A page with its own layout loads chrome.css alone.
@@ -257,3 +257,8 @@ body.gi-compact main { padding-top: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   :where(:root:not([data-reduce-motion="off"])), :where(:root:not([data-reduce-motion="off"])) * { transition: none !important; }
 }
+/* data-reduce-motion="on" (the person's own setting) reduces motion whatever the device asks. */
+:where(:root[data-reduce-motion="on"]), :where(:root[data-reduce-motion="on"]) * { transition: none !important; scroll-behavior: auto !important; }
+:where(:root[data-reduce-motion="on"]) :where(main button:not(.btn, .linkish)):active:not(:disabled),
+:where(:root[data-reduce-motion="on"]) .btn:hover, :where(:root[data-reduce-motion="on"]) .btn:active:not(:disabled) { transform: none; }
+:where(:root[data-reduce-motion="on"]) [aria-busy="true"]::before { animation-duration: 2.5s; }

@@ -3,12 +3,18 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
-## Unreleased
+## 0.36.0 — 2026-12-10
 
 - Sync (GN-2626, GN-2634): `gateiron-shared/sync`, a site's copy of GateIron's organizations and preferences.
   `createSync({ gateiron, clientId, clientSecret, ns, db })` with `migrate()`, `start()`, `stop()`,
   `pingHandler`, `reconcile()`, `prefs.get` and `prefs.set`. README, The site's copy of organizations and
   preferences.
+- Preferences navigation (GN-2706): `assets/prefsNav.js` and `prefsNav.css`, exported as
+  `gateiron-shared/prefsNav`, draw GateIron's preferences navigation; a menu button below 48rem.
+- Settings (GN-2632): `text` rows, a `source` line, `modified` given by the site, `modes` beside the
+  control, `done(true, update)`, `layout: 'list'`, and `fromPrefs`, `prefRow` and `prefUpdate` over
+  GateIron's preferences API. Existing pages draw and behave as before.
+- `page({ reduceMotion })`, and `data-reduce-motion="on"` in brand.css reducing motion on any device.
 
 ## 0.35.1 — 2026-12-06
 

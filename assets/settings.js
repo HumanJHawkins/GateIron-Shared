@@ -6,6 +6,10 @@
 // detail { id, value, reset, done }; the site saves and calls done(true) or done(false), and a
 // failed save puts the control back. An action row's button fires it with { id, action: true, done },
 // and a resettable controlHtml row's Reset with { id, reset: true, done }.
+// done(true, update) may carry what the save made of the row: { value, source, modified, mode }.
+// layout: 'list' draws the categories one under another with no sidebar, for a page with its own
+// navigation (gateiron-shared/prefsNav); fromPrefs(answer, opts) turns GateIron's preferences API
+// answer into categories.
 (function (root, api) {
   if (typeof module === 'object' && module.exports) { module.exports = api; } else { root.GateIronSettings = api; }
   if (typeof document !== 'undefined' && typeof module === 'undefined') {
@@ -28,9 +32,10 @@
     savedText: 'Saved',
     failedText: 'Could not save',
     failedRowText: 'Could not save. Try again.',
-    accountLabel: 'Manage your GateIron account'
+    accountLabel: 'Manage your GateIron account',
+    modeLabel: 'Applies as'
   };
-  var TYPES = ['switch', 'radio', 'select', 'number', 'range', 'action'];
+  var TYPES = ['switch', 'radio', 'select', 'number', 'range', 'text', 'action'];
 
   // A value as the DOM holds it, and back: switches are booleans, numbers numbers, and a radio or
   // select whose options are all numbers gives numbers.
@@ -49,6 +54,12 @@
       return row.href && !row.locked
         ? '<a class="btn btn-secondary btn-small gi-settings-action" id="' + fid + '" href="' + esc(row.href) + '"' + about + '>' + esc(row.actionLabel) + '</a>'
         : '<button type="button" class="btn btn-secondary btn-small gi-settings-action" id="' + fid + '"' + (row.locked ? ' disabled' : '') + about + '>' + esc(row.actionLabel) + '</button>';
+    }
+    if (row.type === 'text') {
+      var max = row.maxLength != null ? ' maxlength="' + esc(row.maxLength) + '"' : '';
+      return row.multiline
+        ? '<textarea id="' + fid + '" rows="3"' + max + dis + '>' + esc(v) + '</textarea>'
+        : '<input type="text" id="' + fid + '" value="' + esc(v) + '"' + max + dis + '>';
     }
     if (row.type === 'number' || row.type === 'range') {
       var input = '<input type="' + row.type + '" id="' + fid + '" value="' + esc(v) + '"'
@@ -85,16 +96,22 @@
     var describedBy = [row.description ? fid + '-desc' : '', row.locked ? fid + '-lock' : ''].filter(Boolean).join(' ');
     var valued = !own && !action;
     var resettable = valued || (own && row.resettable);
-    return '<div class="gi-settings-row' + (own ? '' : ' gi-settings-row-' + row.type) + (modified ? ' gi-settings-is-modified' : '') + (row.locked ? ' gi-settings-is-locked' : '') + '" data-gi-row="' + esc(row.id) + '" data-kind="' + kind + '"'
+    var modes = valued && row.modes && row.modes.length > 1 ? row.modes : null;
+    var modeSelect = !modes ? '' : '<select class="gi-settings-mode" id="' + fid + '-mode" aria-label="' + esc(w.modeLabel + ': ' + row.label) + '"' + (row.locked ? ' disabled' : '') + '>'
+      + modes.map(function (m) { return '<option value="' + esc(m.value) + '"' + (m.value === row.mode ? ' selected' : '') + '>' + esc(m.label) + '</option>'; }).join('') + '</select>';
+    return '<div class="gi-settings-row' + (own ? '' : ' gi-settings-row-' + row.type) + (modified ? ' gi-settings-is-modified' : '') + (row.locked ? ' gi-settings-is-locked' : '') + '"'
+      + (w.listIds ? ' id="' + esc(row.id) + '"' : '') + ' data-gi-row="' + esc(row.id) + '" data-kind="' + kind + '"'
       + (valued ? ' data-default="' + esc(str(row.default)) + '"' : '')
+      + (valued && typeof row.modified === 'boolean' ? ' data-gi-modified-by-site' : '')
       + (row.keywords && row.keywords.length ? ' data-keywords="' + esc(row.keywords.join(' ')) + '"' : '') + '>'
       + '<div class="gi-settings-text">'
       + '<' + labelTag + ' class="gi-settings-label" id="' + labelId + '"' + (labelTag === 'label' ? ' for="' + fid + '"' : '') + '>' + esc(row.label) + '</' + labelTag + '>'
       + (row.description ? '<p class="gi-settings-desc" id="' + fid + '-desc">' + esc(row.description) + '</p>' : '')
       + (row.locked ? '<p class="gi-settings-lock" id="' + fid + '-lock">' + esc(row.locked) + '</p>' : '')
+      + (valued && row.source != null ? '<p class="gi-settings-source" data-gi-row-source' + (row.source ? '' : ' hidden') + '>' + esc(row.source) + '</p>' : '')
       + '<p class="gi-settings-failed" data-gi-row-failed hidden>' + esc(w.failedRowText) + '</p>'
       + '</div>'
-      + '<div class="gi-settings-control">' + (own ? String(row.controlHtml) : control(row, fid, labelId, describedBy)) + '</div>'
+      + '<div class="gi-settings-control">' + (own ? String(row.controlHtml) : control(row, fid, labelId, describedBy)) + modeSelect + '</div>'
       + (!resettable || row.locked ? '' : '<div class="gi-settings-state"><span class="gi-settings-modified">' + esc(w.modifiedLabel) + '</span>'
         + '<button type="button" class="btn btn-quiet btn-small gi-settings-reset" aria-label="' + esc(w.resetLabel + ' ' + row.label) + '">' + esc(w.resetLabel) + '</button></div>')
       + '</div>';
@@ -108,10 +125,29 @@
     var back = o.backLabel != null ? o.backLabel : w.title;
     var prefix = 'gi-set';
     var cats = o.categories || [];
+    var list = o.layout === 'list';
+    w.listIds = list;
     var modified = function (r) {
       if (r.locked) { return false; }
+      if (r.controlHtml == null && r.type !== 'action' && typeof r.modified === 'boolean') { return r.modified; }
       return r.controlHtml != null ? !!(r.resettable && r.modified) : r.type !== 'action' && str(r.value) !== str(r.default);
     };
+    var sections = cats.map(function (c) {
+      return '<section class="gi-settings-cat" id="' + esc(c.id) + '" data-gi-cat="' + esc(c.id) + '" aria-labelledby="' + prefix + '-h-' + esc(c.id) + '">'
+        + '<h2 id="' + prefix + '-h-' + esc(c.id) + '" tabindex="-1">' + esc(c.label) + '</h2>'
+        + (c.description ? '<p class="gi-settings-cat-desc">' + esc(c.description) + '</p>' : '')
+        + (c.rows || []).map(function (r) {
+          return rowHtml(r, w, prefix, modified(r));
+        }).join('')
+        + '</section>';
+    }).join('');
+    if (list) {
+      return '<div class="gi-settings gi-settings-list" data-gi-settings data-gi-list data-saved="' + esc(w.savedText) + '" data-failed="' + esc(w.failedText) + '">'
+        + '<div class="gi-settings-pane">' + (o.title ? '<h1 class="gi-settings-title">' + esc(o.title) + '</h1>' : '')
+        + (cats.length ? '' : '<p class="gi-settings-empty">' + esc(w.emptyText) + '</p>') + sections + '</div>'
+        + '<p class="gi-sr-only" role="status" aria-live="polite" data-gi-settings-status></p>'
+        + '</div>';
+    }
     return '<div class="gi-settings" data-gi-settings data-saved="' + esc(w.savedText) + '" data-failed="' + esc(w.failedText) + '"'
       + (o.start != null ? ' data-gi-start="' + esc(o.start) + '"' : '') + '>'
       + '<div class="gi-settings-side">'
@@ -126,14 +162,7 @@
       + '<div class="gi-settings-pane">'
       + '<a class="gi-settings-back" href="#" data-gi-settings-back>' + esc(back) + '</a>'
       + '<p class="gi-settings-empty" hidden>' + esc(w.emptyText) + '</p>'
-      + cats.map(function (c) {
-        return '<section class="gi-settings-cat" id="' + esc(c.id) + '" data-gi-cat="' + esc(c.id) + '" aria-labelledby="' + prefix + '-h-' + esc(c.id) + '">'
-          + '<h2 id="' + prefix + '-h-' + esc(c.id) + '" tabindex="-1">' + esc(c.label) + '</h2>'
-          + (c.rows || []).map(function (r) {
-            return rowHtml(r, w, prefix, modified(r));
-          }).join('')
-          + '</section>';
-      }).join('')
+      + sections
       + '</div>'
       + '<p class="gi-sr-only" role="status" aria-live="polite" data-gi-settings-status></p>'
       + '</div>';
@@ -142,17 +171,19 @@
   // ---------------- the page's half ----------------
 
   var PHONE = '(max-width: 48rem)';
+  // The control holding a row's value (a mode select beside it is not one).
+  var VALUE = '.gi-settings-control input:checked, .gi-settings-control select:not(.gi-settings-mode), .gi-settings-control input:not([type=radio]), .gi-settings-control textarea';
 
   function read(row) {
     var kind = row.getAttribute('data-kind');
-    var el = row.querySelector('.gi-settings-control input:checked, .gi-settings-control select, .gi-settings-control input:not([type=radio])');
+    var el = row.querySelector(VALUE);
     if (!el) { return kind === 'boolean' ? false : null; }
     if (kind === 'boolean') { return el.checked; }
     return kind === 'number' ? Number(el.value) : el.value;
   }
   function put(row, v) {
     var s = str(v);
-    Array.prototype.forEach.call(row.querySelectorAll('.gi-settings-control input, .gi-settings-control select'), function (el) {
+    Array.prototype.forEach.call(row.querySelectorAll('.gi-settings-control input, .gi-settings-control select:not(.gi-settings-mode), .gi-settings-control textarea'), function (el) {
       if (el.type === 'checkbox') { el.checked = s === 'true'; } else if (el.type === 'radio') { el.checked = el.value === s; } else { el.value = s; }
     });
     shows(row);
@@ -167,8 +198,25 @@
     var kind = row.getAttribute('data-kind');
     return kind === 'boolean' ? d === 'true' : kind === 'number' ? Number(d) : d;
   }
-  function mark(row) {
-    row.classList.toggle('gi-settings-is-modified', str(read(row)) !== row.getAttribute('data-default'));
+  // A row whose site says what Modified means (a value of the person's own) keeps the site's word,
+  // given as own; otherwise Modified is a value other than the default.
+  function mark(row, own) {
+    var on = row.hasAttribute('data-gi-modified-by-site') ? own : str(read(row)) !== row.getAttribute('data-default');
+    if (on != null) { row.classList.toggle('gi-settings-is-modified', !!on); }
+  }
+  function modeOf(row) {
+    var m = row.querySelector('.gi-settings-mode');
+    return m ? m.value : undefined;
+  }
+  // What the site made of a save: the value, the source line, Modified and the mode.
+  function apply(row, update) {
+    if (!update) { return; }
+    if (update.value !== undefined) { put(row, update.value); }
+    var line = row.querySelector('[data-gi-row-source]');
+    if (line && update.source !== undefined) { line.textContent = update.source || ''; line.hidden = !update.source; }
+    var m = row.querySelector('.gi-settings-mode');
+    if (m && update.mode != null) { m.value = update.mode; }
+    if (typeof update.modified === 'boolean') { row.classList.toggle('gi-settings-is-modified', update.modified); }
   }
 
   // The words a row is found by, and its text put back with each match marked.
@@ -233,7 +281,10 @@
     var links = Array.prototype.slice.call(rootEl.querySelectorAll('.gi-settings-nav a'));
     var phone = window.matchMedia ? window.matchMedia(PHONE) : { matches: false };
     var say = function (text) { announce(rootEl, text); };
-
+    // A list has no sidebar, search or categories to open: its rows, and the # naming one.
+    var list = rootEl.hasAttribute('data-gi-list');
+    var show = function () {};
+    if (!list) {
     // The category the address's # names, if any.
     function named() {
       var id = window.location.hash.slice(1);
@@ -252,7 +303,7 @@
       if (c) { last = c; return c; }
       return window.location.hash.length > 1 ? last : null;
     }
-    function show() {
+    show = function () {
       var q = search.value.trim().toLowerCase();
       var picked = current();
       var open = picked || (phone.matches ? null : cats[0]);
@@ -280,7 +331,7 @@
       links.forEach(function (a) {
         if (open && a.getAttribute('data-gi-cat') === open.getAttribute('data-gi-cat') && !q) { a.setAttribute('aria-current', 'true'); } else { a.removeAttribute('aria-current'); }
       });
-    }
+    };
     function address() {
       if (panel) { return; }
       var u = new URL(window.location.href);
@@ -324,32 +375,46 @@
       show();
       search.focus();
     });
+    }
 
     function change(row, reset) {
       var before = row.getAttribute('data-saved-value');
+      var beforeMode = row.getAttribute('data-saved-mode');
+      var wasModified = row.classList.contains('gi-settings-is-modified');
+      var back = function () {
+        put(row, before);
+        var m = row.querySelector('.gi-settings-mode');
+        if (m && beforeMode != null) { m.value = beforeMode; }
+        mark(row, wasModified);
+      };
       // An empty number, or one outside its min, max or step, is not sent: the saved one comes back.
       var num = row.querySelector('.gi-settings-control input[type=number]');
       if (num && (num.value === '' || !num.validity.valid)) {
-        put(row, before);
-        mark(row);
+        back();
         rowSaved(row, false);
         say(rootEl.getAttribute('data-failed'));
         return;
       }
       var value = read(row);
       var answered = false;
-      mark(row);
-      rootEl.dispatchEvent(new CustomEvent('gi-settings-change', { bubbles: true, detail: {
+      mark(row, !reset);
+      var detail = {
         id: row.getAttribute('data-gi-row'), value: value, reset: !!reset,
-        done: function (ok) {
+        done: function (ok, update) {
           if (answered) { return; }
           answered = true;
-          if (ok) { row.setAttribute('data-saved-value', str(value)); } else { put(row, before); }
-          mark(row);
+          if (ok) {
+            apply(row, update);
+            row.setAttribute('data-saved-value', str(read(row)));
+            if (modeOf(row) !== undefined) { row.setAttribute('data-saved-mode', modeOf(row)); }
+            mark(row, update && typeof update.modified === 'boolean' ? update.modified : !reset);
+          } else { back(); }
           rowSaved(row, ok);
           say(rootEl.getAttribute(ok ? 'data-saved' : 'data-failed'));
         }
-      } }));
+      };
+      if (modeOf(row) !== undefined) { detail.mode = modeOf(row); }
+      rootEl.dispatchEvent(new CustomEvent('gi-settings-change', { bubbles: true, detail: detail }));
     }
     function act(row) {
       rootEl.dispatchEvent(new CustomEvent('gi-settings-change', { bubbles: true, detail: {
@@ -390,6 +455,7 @@
         return;
       }
       row.setAttribute('data-saved-value', str(read(row)));
+      if (modeOf(row) !== undefined) { row.setAttribute('data-saved-mode', modeOf(row)); }
       row.querySelector('.gi-settings-control').addEventListener('change', function () { change(row, false); });
       row.querySelector('.gi-settings-control').addEventListener('input', function () { shows(row); });
       var reset = row.querySelector('.gi-settings-reset');
@@ -398,12 +464,105 @@
           put(row, fromDefault(row));
           change(row, true);
           // Reset hides itself; the focus goes to what it changed.
-          row.querySelector('.gi-settings-control input:checked, .gi-settings-control select, .gi-settings-control input:not([type=radio])').focus();
+          row.querySelector(VALUE).focus();
         });
       }
     });
     show();
+    if (list) { target(rootEl); }
   }
 
-  return { settingsHtml: settingsHtml, wire: wire, say: say, markModified: markModified, openCategory: openCategory, esc: esc };
+  // A list's # naming a row or a category: scrolled to, and its control or heading focused.
+  function target(rootEl) {
+    var id = window.location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch (e) { /* as written */ }
+    if (!id) { return; }
+    var el = Array.prototype.filter.call(rootEl.querySelectorAll('[data-gi-row], section.gi-settings-cat'), function (x) {
+      return x.getAttribute('data-gi-row') === id || x.getAttribute('data-gi-cat') === id;
+    })[0];
+    if (!el) { return; }
+    el.classList.add('gi-settings-is-target');
+    var focus = el.matches('section') ? el.querySelector('h2') : el.querySelector(VALUE + ', .gi-settings-action');
+    if (el.scrollIntoView) { el.scrollIntoView({ block: 'center' }); }
+    if (focus) { focus.focus({ preventScroll: true }); }
+  }
+
+  // ---------------- GateIron's preferences API, as rows ----------------
+
+  var PREF_WORDS = {
+    sourceDefault: 'Default',
+    sourceHere: 'This site only',
+    sourceAllSites: 'Same as all sites',
+    sourceOrgDefault: 'From {org}’s default',
+    sourceInherited: 'From {org}',
+    sourceLocked: 'Set by {org} and locked',
+    someOrg: 'your organization',
+    modeDefault: 'Default for people',
+    modeEnforced: 'Locked for people',
+    otherLabel: 'Other'
+  };
+  function fill(text, org, some) { return String(text).replace('{org}', org && org.name ? org.name : some); }
+  function choiceLabel(c) { return String(c).charAt(0).toUpperCase() + String(c).slice(1); }
+
+  /**
+   * One key of GET api/prefs/values (or, with org, api/prefs/org/:id/values) as a settings row. here:
+   * the per-site view of a ui key, where only a value for this site is the person's own. words and
+   * choiceLabels ({ key: { choice: label } }) are options.
+   */
+  function prefRow(k, opts) {
+    var o = opts || {};
+    var w = {};
+    Object.keys(PREF_WORDS).forEach(function (n) { w[n] = o.words && o.words[n] != null ? o.words[n] : PREF_WORDS[n]; });
+    var labels = (o.choiceLabels && o.choiceLabels[k.key]) || {};
+    var row = { id: k.key, label: k.label || k.key, description: k.help || '', keywords: k.search || [], value: k.value, default: k.default };
+    if (k.type === 'bool') { row.type = 'switch'; } else if (k.type === 'choice') {
+      row.type = (k.choices || []).length <= 4 ? 'radio' : 'select';
+      row.options = (k.choices || []).map(function (c) { return { value: c, label: labels[c] || choiceLabel(c) }; });
+    } else if (k.type === 'int') { row.type = 'number'; row.min = k.min; row.max = k.max; row.step = 1; } else {
+      row.type = 'text'; row.maxLength = k.maxLength; row.multiline = !!k.multiline;
+    }
+    if (o.org) {
+      row.modified = k.source === 'set-here';
+      row.source = k.source === 'inherited' ? fill(w.sourceInherited, k.from, w.someOrg) : k.source === 'default' ? w.sourceDefault : '';
+      if (k.scope === 'person+org') {
+        row.modes = [{ value: 'default', label: w.modeDefault }].concat(k.enforceable ? [{ value: 'enforced', label: w.modeEnforced }] : []);
+        row.mode = k.mode === 'enforced' ? 'enforced' : 'default';
+      }
+      return row;
+    }
+    if (k.source === 'enforced') { row.locked = fill(w.sourceLocked, k.lockedBy, w.someOrg); row.source = ''; return row; }
+    row.modified = o.here ? k.source === 'yours-here' : k.source === 'yours' || k.source === 'yours-here';
+    row.source = k.source === 'default' ? w.sourceDefault
+      : k.source === 'yours-here' ? (o.here ? '' : w.sourceHere)
+        : k.source === 'yours' && o.here ? w.sourceAllSites
+          : k.source === 'org-default' ? fill(w.sourceOrgDefault, k.from || k.lockedBy, w.someOrg) : '';
+    return row;
+  }
+
+  /** What done(true, update) needs from a key of a save's answer. */
+  function prefUpdate(k, opts) {
+    var r = prefRow(k, opts);
+    return { value: r.value, source: r.source || '', modified: !!r.modified, mode: r.mode };
+  }
+
+  /** A whole answer of the preferences API as categories: its sections in order, each with its keys in order. */
+  function fromPrefs(answer, opts) {
+    var a = answer || {};
+    var sections = (a.sections || []).slice().sort(function (x, y) { return (x.order || 0) - (y.order || 0); });
+    var keys = (a.keys || []).slice().sort(function (x, y) { return (x.order || 0) - (y.order || 0); });
+    var known = {};
+    sections.forEach(function (s) { known[s.id] = true; });
+    var cats = sections.map(function (s) {
+      return { id: s.id, label: s.label, rows: keys.filter(function (k) { return k.section === s.id; }).map(function (k) { return prefRow(k, opts); }) };
+    });
+    var rest = keys.filter(function (k) { return !known[k.section]; });
+    if (rest.length) {
+      var label = opts && opts.words && opts.words.otherLabel != null ? opts.words.otherLabel : PREF_WORDS.otherLabel;
+      cats.push({ id: 'other', label: label, rows: rest.map(function (k) { return prefRow(k, opts); }) });
+    }
+    return cats.filter(function (c) { return c.rows.length; });
+  }
+
+  return { settingsHtml: settingsHtml, wire: wire, say: say, markModified: markModified, openCategory: openCategory, esc: esc,
+    fromPrefs: fromPrefs, prefRow: prefRow, prefUpdate: prefUpdate, PREF_WORDS: PREF_WORDS };
 })());
