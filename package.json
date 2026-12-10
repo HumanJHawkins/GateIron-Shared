@@ -12,6 +12,7 @@
     "./package.json": "./package.json",
     "./contact": "./contact.js",
     "./settings": "./assets/settings.js",
+    "./prefsNav": "./assets/prefsNav.js",
     "./forms": "./assets/forms.js",
     "./returnTo": "./assets/returnTo.js",
     "./tabs": "./tabs.js",

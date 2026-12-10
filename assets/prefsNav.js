@@ -1,0 +1,77 @@
+// THE PREFERENCES NAVIGATION: GateIron's Preferences sections and each site's own settings screens in
+// one left navigation, so a person moves between them without hunting. prefsNavHtml(nav, opts) draws
+// the answer of GateIron's GET api/prefs/nav or GET /prefs/v1/nav/user/:sub (require it on the server
+// as gateiron-shared/prefsNav, or serve it and call window.GateIronPrefsNav.prefsNavHtml); in a page
+// it wires every [data-gi-prefs-nav] on load (wire(el) for one added later). Below 48rem the list
+// folds behind a button naming the open item.
+//
+//   nav:  { groups: [{ id, label, items: [{ id, label, href, current?, external?, sections?: [{ id, label, href }] }] }] }
+//   opts: { current: an item's id or href (else each item's own current), navLabel, menuLabel }
+(function (root, api) {
+  if (typeof module === 'object' && module.exports) { module.exports = api; } else { root.GateIronPrefsNav = api; }
+  if (typeof document !== 'undefined' && typeof module === 'undefined') {
+    var start = function () { Array.prototype.forEach.call(document.querySelectorAll('[data-gi-prefs-nav]'), api.wire); };
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }
+  }
+})(typeof self !== 'undefined' ? self : this, (function () {
+  'use strict';
+
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+
+  var WORDS = { navLabel: 'Preferences', menuLabel: 'Preferences' };
+  var PHONE = '(max-width: 48rem)';
+  var count = 0;
+
+  function prefsNavHtml(nav, opts) {
+    var o = opts || {};
+    var w = {};
+    Object.keys(WORDS).forEach(function (k) { w[k] = o[k] != null ? o[k] : WORDS[k]; });
+    var groups = (nav && nav.groups) || [];
+    var isCurrent = function (item) { return o.current != null ? item.id === o.current || item.href === o.current : !!item.current; };
+    var open = null;
+    groups.forEach(function (g) { (g.items || []).forEach(function (i) { if (!open && isCurrent(i)) { open = i; } }); });
+    var id = 'gi-prefs-nav-' + (++count);
+    return '<nav class="gi-prefs-nav" data-gi-prefs-nav aria-label="' + esc(w.navLabel) + '">'
+      + '<button type="button" class="gi-prefs-nav-toggle" aria-expanded="false" aria-controls="' + id + '">'
+      + '<span class="gi-prefs-nav-toggle-text">' + esc(open ? open.label : w.menuLabel) + '</span></button>'
+      + '<div class="gi-prefs-nav-list" id="' + id + '">'
+      + groups.map(function (g, gi) {
+        var hid = id + '-g' + gi;
+        return '<div class="gi-prefs-nav-group" data-gi-group="' + esc(g.id) + '">'
+          + '<p class="gi-prefs-nav-heading" id="' + hid + '">' + esc(g.label) + '</p>'
+          + '<ul aria-labelledby="' + hid + '">' + (g.items || []).map(function (i) {
+            var cur = isCurrent(i);
+            return '<li><a href="' + esc(i.href) + '" data-gi-item="' + esc(i.id) + '"'
+              + (i.external ? ' class="gi-prefs-nav-external"' : '') + (cur ? ' aria-current="page"' : '') + '>' + esc(i.label) + '</a>'
+              + (cur && i.sections && i.sections.length ? '<ul class="gi-prefs-nav-sections">' + i.sections.map(function (s) {
+                return '<li><a href="' + esc(s.href) + '" data-gi-section="' + esc(s.id) + '">' + esc(s.label) + '</a></li>';
+              }).join('') + '</ul>' : '')
+              + '</li>';
+          }).join('') + '</ul></div>';
+      }).join('')
+      + '</div></nav>';
+  }
+
+  function wire(el) {
+    if (!el || el.getAttribute('data-gi-wired')) { return; }
+    el.setAttribute('data-gi-wired', '1');
+    var toggle = el.querySelector('.gi-prefs-nav-toggle');
+    var phone = window.matchMedia ? window.matchMedia(PHONE) : { matches: false };
+    function set(open) {
+      el.classList.toggle('gi-prefs-nav-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    toggle.addEventListener('click', function () { set(!el.classList.contains('gi-prefs-nav-open')); });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && phone.matches && el.classList.contains('gi-prefs-nav-open')) { set(false); toggle.focus(); }
+    });
+    // A section of this page (a # link) closes the menu; another page replaces it anyway.
+    el.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (a && phone.matches) { set(false); }
+    });
+  }
+
+  return { prefsNavHtml: prefsNavHtml, wire: wire, esc: esc };
+})());

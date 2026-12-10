@@ -431,6 +431,8 @@ System, Light or Dark, chosen on each site and kept by it. Light unless the site
 - When the person changes it, the site saves the choice where it keeps its settings and calls
   `GateIronTheme.set('dark')`; `GateIronTheme.get()` reads it.
 - `page({ theme: true })` loads the script; `page({ theme: 'dark' })` also writes the stored choice.
+- `page({ reduceMotion })` writes the person's motion setting: `reduce` is `data-reduce-motion="on"`
+  (motion reduced whatever the device asks), `full` is `"off"` (kept whatever it asks), `system` nothing.
 
 ## Settings page
 
@@ -491,6 +493,39 @@ on load, and `GateIronSettings.wire(el)` wires one added later.
   `savedText` Saved, `failedText` Could not save, `failedRowText` Could not save. Try again. (shown under a row whose save failed), `accountLabel` Manage your GateIron account,
   `backLabel` the title.
 - `settings.css` lists its custom properties at its top.
+- A `text` row is a text box (`maxLength`), or with `multiline` a text area; it is sent when it loses focus.
+- `source` is a line under the row saying where its value comes from (Default, Set by an organization);
+  `modified: true` or `false` says whether the row holds the person's own value, in place of comparing it
+  with `default`, which is then only what Reset puts in the control until the site answers.
+- `modes` (`[{ value, label }]`, two or more) and `mode` put a select beside the control; a change to it,
+  and every value change, fire with `detail.mode`.
+- `done(true, update)` takes what the save made of the row, `{ value, source, modified, mode }`, each
+  optional.
+- `layout: 'list'` draws every category one under another with no sidebar, search or back link, for a page
+  with its own navigation (Preferences navigation, below). Each row's element has its `id` as its id, and a
+  `#` naming a row or a category is scrolled to and focused.
+- `fromPrefs(answer, opts)` turns an answer of GateIron's preferences API (`GET api/prefs/values`, or with
+  `org: true` an organization's) into categories; `here: true` is the per-site view of a `ui` key.
+  `prefRow(key, opts)` is one row, and `prefUpdate(key, opts)` the update for `done`. The source lines,
+  modes and Other are `words` (`PREF_WORDS` lists them); `choiceLabels: { key: { choice: label } }`
+  names choices, which otherwise show capitalized.
+
+## Preferences navigation
+
+GateIron.com's Preferences page and every site's own settings screens share one left navigation: You
+(Account, Display and Accessibility), each site the person has used, and each organization they
+administer. `assets/prefsNav.js` draws GateIron's answer to `GET /prefs/v1/nav/user/:sub` (client
+credentials), in the site's own style through the shared tokens.
+
+```js
+const { prefsNavHtml } = require('gateiron-shared/prefsNav');   // in a page: GateIronPrefsNav.prefsNavHtml
+prefsNavHtml(nav, { current: 'groups' });   // the item that is this page, by id or href
+```
+
+Serve `prefsNav.js` and `prefsNav.css` and load the script with `defer`; it wires every
+`[data-gi-prefs-nav]`. The current item shows its `sections` beneath it, and an `external` item (a site's
+own screen) carries an arrow. Below 48rem the list folds behind a button naming the open item. The words
+`navLabel` and `menuLabel` (both Preferences) are options; `prefsNav.css` lists its custom properties.
 
 ## Editor and Markdown
 

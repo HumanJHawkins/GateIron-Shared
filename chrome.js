@@ -125,6 +125,7 @@ function siteFooter(opts) {
 }
 
 const THEMES = ['system', 'light', 'dark'];
+const MOTION = { reduce: 'on', full: 'off' };
 
 /** A whole document. Sites with their own shell use skipLink, topBar and siteFooter. */
 function page(opts) {
@@ -139,7 +140,10 @@ function page(opts) {
   // site's stored one.
   const stored = THEMES.includes(o.theme) ? o.theme : '';
   const themed = stored || o.theme === true;
-  return '<!doctype html>\n<html lang="' + esc(o.lang || 'en') + '"' + (stored ? ' data-gi-theme="' + stored + '"' : '') + '>\n<head>\n'
+  // The person's ui.reduceMotion: reduce or full; system (or none) leaves it to the device.
+  const motion = MOTION[o.reduceMotion] || '';
+  return '<!doctype html>\n<html lang="' + esc(o.lang || 'en') + '"' + (stored ? ' data-gi-theme="' + stored + '"' : '')
+    + (motion ? ' data-reduce-motion="' + motion + '"' : '') + '>\n<head>\n'
     + '<meta charset="utf-8">\n'
     + '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     + '<title>' + esc(o.title) + '</title>\n'

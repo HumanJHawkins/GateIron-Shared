@@ -70,6 +70,17 @@
 .gi-settings-range-value { min-width: 2.5ch; text-align: end; font-variant-numeric: tabular-nums; }
 .gi-settings-is-locked .gi-settings-control { opacity: 0.6; }
 
+/* A list (layout: 'list'): every category one under another, beside the page's own navigation. */
+.gi-settings.gi-settings-list { display: block; }
+.gi-settings-list .gi-settings-cat + .gi-settings-cat { margin-top: 2rem; }
+.gi-settings-list .gi-settings-title { margin-bottom: 1rem; }
+.gi-settings-cat-desc { margin: 0 0 0.5rem; color: var(--text-muted); }
+.gi-settings-source { margin: 0.15rem 0 0; color: var(--text-muted); font-size: 0.85rem; }
+.gi-settings-source[hidden] { display: none; }
+.gi-settings-is-target { box-shadow: inset 3px 0 0 var(--gi-settings-modified, var(--accent)); padding-left: 0.75rem; }
+.gi-settings-control input[type="text"], .gi-settings-control textarea { width: min(22rem, 100%); min-height: 2.25rem; font: inherit; box-sizing: border-box; }
+.gi-settings-mode { min-height: 2.25rem; max-width: 100%; margin-inline-start: 0.5rem; }
+
 @media (max-width: 48rem) {
   .gi-settings { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .gi-settings-side { position: static; }
@@ -77,7 +88,7 @@
   .gi-settings-nav a::after { content: "\203A"; float: right; color: var(--text-muted); }
   .gi-settings-nav a[aria-current] { background: none; font-weight: inherit; }
   /* The overview, a category, or search results across them; without the script, everything. */
-  .gi-settings[data-gi-wired]:not(.gi-settings-in-cat):not(.gi-settings-searching) .gi-settings-pane { display: none; }
+  .gi-settings[data-gi-wired]:not(.gi-settings-in-cat):not(.gi-settings-searching):not(.gi-settings-list) .gi-settings-pane { display: none; }
   .gi-settings-in-cat:not(.gi-settings-searching) .gi-settings-side { display: none; }
   .gi-settings-in-cat:not(.gi-settings-searching) .gi-settings-back { display: inline-flex; align-items: center; min-height: 24px; margin-bottom: 0.75rem; }
   .gi-settings-back::before { content: "\2039\00a0"; }
@@ -87,4 +98,7 @@
   .gi-settings-choices { justify-content: flex-start; }
   .gi-settings-row-switch { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text control" "state state"; }
   .gi-settings-row-switch .gi-settings-control { justify-self: end; }
+  .gi-settings-row-text .gi-settings-control { justify-self: stretch; }
+  .gi-settings-control input[type="text"], .gi-settings-control textarea { width: 100%; }
+  .gi-settings-mode { margin: 0.5rem 0 0; display: block; }
 }

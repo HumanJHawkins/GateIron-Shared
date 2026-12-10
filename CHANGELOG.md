@@ -3,6 +3,15 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## Unreleased
+
+- Preferences navigation (GN-2706): `assets/prefsNav.js` and `prefsNav.css`, exported as
+  `gateiron-shared/prefsNav`, draw GateIron's preferences navigation; a menu button below 48rem.
+- Settings (GN-2632): `text` rows, a `source` line, `modified` given by the site, `modes` beside the
+  control, `done(true, update)`, `layout: 'list'`, and `fromPrefs`, `prefRow` and `prefUpdate` over
+  GateIron's preferences API. Existing pages draw and behave as before.
+- `page({ reduceMotion })`, and `data-reduce-motion="on"` in brand.css reducing motion on any device.
+
 ## 0.35.1 — 2026-12-06
 
 - brand.css imports `chrome.css?v=0.35.1`; v0.35.0's tag still named 0.34.0 there. Use 0.35.1, not 0.35.0.
