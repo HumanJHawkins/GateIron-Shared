@@ -15,6 +15,16 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # test/sync.test.js makes and drops a database here.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      GI_SYNC_TEST_URL: postgres://postgres:ci@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +32,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm install --no-save pg@8
       # The *.browser.test.js files skip without Firefox, so a missing one must fail here instead.
       - run: firefox --version
       - run: npm test 2>&1 | tee test.log

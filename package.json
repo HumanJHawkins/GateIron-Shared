@@ -16,7 +16,8 @@
     "./returnTo": "./assets/returnTo.js",
     "./tabs": "./tabs.js",
     "./eslint": "./eslint.js",
-    "./markdown": "./markdown.js"
+    "./markdown": "./markdown.js",
+    "./sync": "./sync.js"
   },
   "bin": {
     "gateiron-minify": "minify.js"
@@ -27,6 +28,7 @@
     "tabs.js",
     "eslint.js",
     "markdown.js",
+    "sync.js",
     "minify.js",
     "assets",
     "README.md",
