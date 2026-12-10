@@ -3,6 +3,13 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## Unreleased
+
+- Sync (GN-2626, GN-2634): `gateiron-shared/sync`, a site's copy of GateIron's organizations and preferences.
+  `createSync({ gateiron, clientId, clientSecret, ns, db })` with `migrate()`, `start()`, `stop()`,
+  `pingHandler`, `reconcile()`, `prefs.get` and `prefs.set`. README, The site's copy of organizations and
+  preferences.
+
 ## 0.35.1 — 2026-12-06
 
 - brand.css imports `chrome.css?v=0.35.1`; v0.35.0's tag still named 0.34.0 there. Use 0.35.1, not 0.35.0.

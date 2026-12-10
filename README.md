@@ -670,6 +670,48 @@ res.redirect(safeReturnTo(req.query.returnTo));
 
 In a page, serve `assets/returnTo.js` and call `GateIronReturnTo.safeReturnTo(value)`.
 
+## The site's copy of organizations and preferences
+
+`gateiron-shared/sync` keeps GateIron's organizations, members, product roles, classes and enrollments for the
+organizations linked to a site's product in the site's own Postgres, and caches people's preferences, so the site
+reads them locally and keeps working while GateIron is down. GateIron.com's `docs/ORGS-AND-PREFERENCES.md` is the
+contract. Node's built-ins only; the site passes its Postgres client.
+
+```js
+const { createSync } = require('gateiron-shared/sync');
+const sync = createSync({
+  gateiron: 'https://GateIron.com', clientId, clientSecret, ns: 'nue',
+  db: {
+    query: (sql, params) => pool.query(sql, params),
+    tx: async (fn) => { const c = await pool.connect(); try { await c.query('BEGIN'); const r = await fn(c); await c.query('COMMIT'); return r; }
+      catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); } },
+  },
+});
+await sync.migrate();                       // the gi_* tables; safe to run at every start
+sync.start();                               // reads the feed now and every 60 s; reconciles every 24 h
+app.post('/gateiron/changed', sync.pingHandler);   // <site api>/changed: GateIron's ping, answered 204
+const prefs = await sync.prefs.get(sub, { org });  // { version, ns, values: { key: { value, source, lockedBy } } }
+await sync.prefs.set(sub, { set: { 'nue.notifications.digest': 'weekly' } }, { org });
+await sync.stop();
+```
+
+- `query(sql, params)` answers pg's result or an array of rows; `tx(fn)` runs `fn(client)` in one transaction,
+  `client.query` the same.
+- Tables: `gi_org`, `gi_org_domain` (verified domains only), `gi_membership`, `gi_member_role` (this product's
+  roles), `gi_class`, `gi_enrollment`, each with `root_id`, the payload's fields in snake_case and `synced_at`;
+  `gi_pref_cache`; `gi_sync_state` (the cursor, the registry, the last reconciliation). A site's own tables point
+  at `gi_org.id` without a foreign key: the copy deletes what GateIron deleted.
+- Events are applied in seq order, the cursor saved in the same transaction. A first start or a `410` takes every
+  linked organization's snapshot and reads on. A newly linked organization is snapshotted; an ended link drops its
+  rows. `reconcile()` matches every linked organization to its snapshot and drops the rest.
+- `prefs.get` answers from the cache until a `pref` event marks it stale (or after 10 minutes), then asks GateIron
+  with `If-None-Match`; GateIron unreachable, the cache answers, and a person never seen gets the registry's
+  defaults. Each poll refreshes up to 50 stale entries. `prefs.set` writes through with `If-Match` and throws
+  with `.status` (412 stale, 409 enforced) or when GateIron is unreachable.
+- `poll()`, `reconcile()` and `resync()` run a step at once. `opts.fetch`, `opts.pollMs` and `opts.log` replace
+  the defaults.
+- Its test needs a Postgres server it may create a database on: `GI_SYNC_TEST_URL`, else the local devstack's.
+
 ## Rules for a shared component
 
 Every component here meets these; the tests check escaping, the chrome's scoping, contrast and the
@@ -735,7 +777,8 @@ The presentation layer: colour, type, spacing, the bar, the footer, buttons,
 forms, tables, badges, notices, dialogs, the editor and its Markdown, and the
 helpers those need. And what
 the bar's account menu stands on, which every site must do alike: one account
-per tab (`tabs`, both halves) and its lint (`eslint`).
+per tab (`tabs`, both halves) and its lint (`eslint`). And the site's copy of
+GateIron's organizations and preferences (`sync`), which every site keeps alike.
 
 Not here:
 
