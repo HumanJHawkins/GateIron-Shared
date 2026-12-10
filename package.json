@@ -1,6 +1,6 @@
 {
   "name": "gateiron-shared",
-  "version": "0.35.1",
+  "version": "0.36.0",
   "description": "GateIron's house style: palette, faces, top bar, footer and components, shared by every GateIron site.",
   "license": "MIT",
   "author": "GateIron, LLC",
@@ -12,6 +12,7 @@
     "./package.json": "./package.json",
     "./contact": "./contact.js",
     "./settings": "./assets/settings.js",
+    "./prefsNav": "./assets/prefsNav.js",
     "./forms": "./assets/forms.js",
     "./returnTo": "./assets/returnTo.js",
     "./tabs": "./tabs.js",

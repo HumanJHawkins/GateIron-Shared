@@ -1,0 +1,45 @@
+/* The preferences navigation (prefsNav.js). Scoped to .gi-prefs-nav; needs chrome.css for the tokens.
+   A site reskins it by setting these on .gi-prefs-nav:
+
+     --gi-prefs-nav-current-bg    the open item           default: --surface-2
+     --gi-prefs-nav-current-text  its text                default: --text
+     --gi-prefs-nav-rule          the phone menu's lines  default: --border-color
+
+   Below 48rem the list folds behind a button naming the open item; without the script it stays open. */
+
+.gi-prefs-nav { display: grid; gap: 1rem; }
+.gi-prefs-nav-toggle { display: none; }
+.gi-prefs-nav-list { display: grid; gap: 1.25rem; }
+.gi-prefs-nav-heading {
+  margin: 0 0 0.35rem; padding: 0 0.75rem; color: var(--text-muted);
+  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gi-prefs-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
+.gi-prefs-nav a {
+  display: block; min-height: 24px; padding: 0.4rem 0.75rem; border-radius: var(--radius, 0.5rem);
+  color: var(--text); text-decoration: none; overflow-wrap: anywhere;
+}
+.gi-prefs-nav a:hover { background: var(--surface-2); }
+.gi-prefs-nav a[aria-current] {
+  background: var(--gi-prefs-nav-current-bg, var(--surface-2));
+  color: var(--gi-prefs-nav-current-text, var(--text)); font-weight: 600;
+}
+.gi-prefs-nav-external::after { content: "\00a0\2197"; color: var(--text-muted); }
+.gi-prefs-nav .gi-prefs-nav-sections { margin: 0.1rem 0 0.25rem 0.75rem; padding-left: 0.5rem; border-left: 2px solid var(--gi-prefs-nav-rule, var(--border-color)); }
+.gi-prefs-nav-sections a { padding: 0.25rem 0.6rem; font-size: 0.92rem; color: var(--text-muted); }
+
+@media (max-width: 48rem) {
+  .gi-prefs-nav[data-gi-wired] .gi-prefs-nav-toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%;
+    min-height: 2.75rem; padding: 0.5rem 0.9rem; border: 1px solid var(--gi-prefs-nav-rule, var(--border-color));
+    border-radius: var(--radius, 0.5rem); background: var(--surface-2); color: var(--text);
+    font: inherit; font-weight: 600; text-align: start; cursor: pointer;
+  }
+  .gi-prefs-nav-toggle::after { content: "\25BE"; color: var(--text-muted); }
+  .gi-prefs-nav-open .gi-prefs-nav-toggle::after { content: "\25B4"; }
+  .gi-prefs-nav-toggle-text { min-width: 0; overflow-wrap: anywhere; }
+  .gi-prefs-nav[data-gi-wired]:not(.gi-prefs-nav-open) .gi-prefs-nav-list { display: none; }
+  .gi-prefs-nav-list { gap: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--gi-prefs-nav-rule, var(--border-color)); }
+  .gi-prefs-nav a { padding: 0.6rem 0.75rem; }
+}
