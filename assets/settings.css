@@ -79,7 +79,8 @@
 .gi-settings-source[hidden] { display: none; }
 .gi-settings-is-target { box-shadow: inset 3px 0 0 var(--gi-settings-modified, var(--accent)); padding-left: 0.75rem; }
 .gi-settings-control input[type="text"], .gi-settings-control textarea { width: min(22rem, 100%); min-height: 2.25rem; font: inherit; box-sizing: border-box; }
-.gi-settings-mode { min-height: 2.25rem; max-width: 100%; margin-inline-start: 0.5rem; }
+.gi-settings-mode { min-height: 2.25rem; max-width: 100%; }
+.gi-settings-control:has(> .gi-settings-mode) { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
 
 @media (max-width: 48rem) {
   .gi-settings { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -100,5 +101,5 @@
   .gi-settings-row-switch .gi-settings-control { justify-self: end; }
   .gi-settings-row-text .gi-settings-control { justify-self: stretch; }
   .gi-settings-control input[type="text"], .gi-settings-control textarea { width: 100%; }
-  .gi-settings-mode { margin: 0.5rem 0 0; display: block; }
+  .gi-settings-control:has(> .gi-settings-mode) { align-items: flex-start; }
 }
