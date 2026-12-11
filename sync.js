@@ -142,6 +142,8 @@ function createSync(opts) {
       if (rootId && !ev.userId) { await q(c, 'UPDATE gi_pref_cache SET stale = true WHERE org_id IN (SELECT id::text FROM gi_org WHERE root_id = $1)', [rootId]); }
       return null;
     }
+    // A person joining or leaving changes which organization's defaults and locks reach them.
+    if (ev.topic === 'membership' && (ev.userId || p.userId)) { await q(c, 'UPDATE gi_pref_cache SET stale = true WHERE sub = $1', [ev.userId || p.userId]); }
     if (!TABLES[ev.topic] || !rootId) { return null; }
     if (ev.topic === 'member_role' && (ev.ns || p.ns) !== ns) { return null; }
     if (ev.op === 'delete' || !keep(ev.topic, p)) { await remove(c, ev.topic, rootId, p); } else { await upsert(c, ev.topic, rootId, p); }

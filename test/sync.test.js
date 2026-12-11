@@ -358,3 +358,16 @@ test('refreshing stale prefs drops an entry GateIron refuses and goes on to the 
   assert.equal(row.body.values[NS + '.mail.digest'].value, 'weekly', 'and the next was refreshed');
   gi.answers.delete(x);
 });
+
+test('prefs: a person joining an organization has their cached values fetched again at the next poll', { skip }, async () => {
+  const sync = make();
+  await sync.poll();
+  await sync.prefs.get(p1);
+  const R = crypto.randomUUID();
+  gi.link(R, 'QA Join');
+  await sync.poll();
+  gi.asked.length = 0;
+  gi.put('membership', R, { orgId: R, userId: p1, role: 'member', status: 'active', source: 'invite' });
+  await sync.poll();
+  assert.ok(gi.asked.some((a) => a.startsWith('GET /prefs/v1/subjects/user/' + p1)), 'fetched again: ' + gi.asked.join(', '));
+});
