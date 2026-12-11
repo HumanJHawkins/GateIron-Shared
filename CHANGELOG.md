@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.36.2 — 2026-12-10
+
+- Sync: a membership event marks that person's cached preferences stale, so an organization's locks and defaults
+  follow them in and out at the next poll.
+
 ## 0.36.1 — 2026-12-10
 
 - Sync: a root linked in the feed whose snapshot failed is kept in `gi_sync_state` (`awaiting`) with the cursor
