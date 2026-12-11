@@ -11,7 +11,7 @@ const { firefox } = require('./lib/firefox');
 
 const ASSET = (f) => fs.readFileSync(path.join(__dirname, '..', 'assets', f));
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>c</title>
-<link rel="stylesheet" href="/chrome.css"><link rel="stylesheet" href="/confirm.css"><script src="/confirm.js" defer></script><script src="/page.js" defer></script></head>
+<link rel="stylesheet" href="/chrome.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/confirm.css"><script src="/confirm.js" defer></script><script src="/page.js" defer></script></head>
 <body><main id="main"><button type="button" id="before">Before</button> <button type="button" id="remove">Remove Pat</button> <button type="button" id="after">After</button></main></body></html>`;
 // The page's Remove asks; window.said holds each answer.
 const PAGE_JS = `window.said = [];
@@ -21,6 +21,8 @@ document.getElementById('remove').addEventListener('click', function () { GateIr
 const server = http.createServer((req, res) => {
   const files = { '/chrome.css': ['text/css', 'chrome.css'], '/confirm.css': ['text/css', 'confirm.css'], '/confirm.js': ['text/javascript', 'confirm.js'] };
   if (files[req.url]) { res.writeHead(200, { 'content-type': files[req.url][0] }); res.end(ASSET(files[req.url][1])); return; }
+  // A site's universal reset, which takes the browser's centering margin off every element.
+  if (req.url === '/site.css') { res.writeHead(200, { 'content-type': 'text/css' }); res.end('* { margin: 0; }'); return; }
   if (req.url === '/page.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(PAGE_JS); return; }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
   res.end(PAGE);
@@ -121,7 +123,7 @@ test('its words are the caller\'s, as text, with a line under the title named as
   await tab.close();
 });
 
-test('on a phone it fits the window and the buttons share a row', async (t) => {
+test('on a phone it fits the window, centered under a site\'s margin reset, and the buttons share a row', async (t) => {
   if (!ff) { t.skip('no Firefox'); return; }
   const tab = await opened();
   await ff.send('browsingContext.setViewport', { context: tab.context, viewport: { width: 360, height: 700 } });
@@ -129,8 +131,9 @@ test('on a phone it fits the window and the buttons share a row', async (t) => {
   const m = await tab.eval(`(() => {
     const d = document.querySelector('dialog.gi-confirm').getBoundingClientRect();
     const [a, b] = [...document.querySelectorAll('.gi-confirm-actions .btn')].map((x) => x.getBoundingClientRect());
-    return { left: d.left, right: d.right, view: document.documentElement.clientWidth, sameRow: a.top === b.top };
+    return { left: d.left, right: d.right, top: d.top, bottom: d.bottom, view: document.documentElement.clientWidth, tall: innerHeight, sameRow: a.top === b.top };
   })()`);
   assert.ok(m.left >= 0 && m.right <= m.view && m.sameRow, JSON.stringify(m));
+  assert.ok(Math.abs(m.left - (m.view - m.right)) <= 1 && Math.abs(m.top - (m.tall - m.bottom)) <= 1, 'centered: ' + JSON.stringify(m));
   await tab.close();
 });
