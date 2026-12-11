@@ -3,6 +3,13 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## Unreleased
+
+- Sync: a root linked in the feed whose snapshot failed is kept in `gi_sync_state` (`awaiting`) with the cursor
+  and snapshotted at the start of the next poll. A 403 for a person's preferences, like a 404, answers the
+  defaults and drops that cached entry. Refreshing stale preferences drops an entry GateIron refuses with a 4xx
+  and goes on, stopping only when GateIron is unreachable or answers 401 or 429.
+
 ## 0.36.0 — 2026-12-10
 
 - Sync (GN-2626, GN-2634): `gateiron-shared/sync`, a site's copy of GateIron's organizations and preferences.
