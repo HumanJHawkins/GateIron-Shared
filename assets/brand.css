@@ -1,4 +1,4 @@
-@import url('chrome.css?v=0.39.1');
+@import url('chrome.css?v=0.40.0');
 
 /* GateIron house style for a whole page: chrome.css (tokens, faces, bar, account menu, buttons,
    footer) and the element rules below. A page with its own layout loads chrome.css alone.
@@ -30,7 +30,7 @@ main {
   width: 100%;
   max-width: var(--shell);
   margin: 0 auto;
-  padding: 2rem 28px 4rem;
+  padding: var(--gi-page-pad-top) 28px 4rem;
   flex: 1 0 auto;
 }
 main:focus { outline: none; }
@@ -81,6 +81,7 @@ p { margin: 0 0 0.9rem; }
   font-weight: 600;
   font-size: 0.92rem;
   padding: calc(var(--gi-btn-pad-y) - 0.1em) calc(var(--gi-btn-pad-x) - 0.1em);
+  min-height: var(--gi-target-min);
   border-radius: var(--radius-pill);
   border: 1.5px solid var(--accent);
   background: var(--accent);
@@ -130,6 +131,7 @@ input, textarea, select {
   border: 1px solid var(--field-border);
   border-radius: var(--radius);
 }
+input:not([type="checkbox"], [type="radio"], [type="range"]), select { min-height: var(--gi-target-min); }
 input:focus, textarea:focus, select:focus { border-color: var(--accent); }
 textarea { min-height: 8rem; resize: vertical; }
 input[type="checkbox"], input[type="radio"] { width: auto; }
@@ -157,7 +159,7 @@ td form > button, .row-actions form > button { margin-top: 0; }
    widens; nothing else does. */
 .field-pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--gi-pair-min), 100%), 1fr));
   gap: 0 1rem;
 }
 .field-pair > div > label:first-child { margin-top: var(--gi-label-space); }
@@ -167,7 +169,7 @@ td form > button, .row-actions form > button { margin-top: 0; }
   background: var(--surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius);
-  padding: 1.1rem 1.2rem;
+  padding: var(--gi-card-pad);
   box-shadow: var(--shadow);
   margin-bottom: 1.2rem;
 }
@@ -216,6 +218,28 @@ td.num { white-space: nowrap; color: var(--text-muted); font-variant-numeric: ta
 
 .row-actions { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
 .row-actions button, .row-actions select { margin-top: 0; padding: 0.25rem 0.5rem; width: auto; }
+
+/* ---------------- layout by density (README, Layout and Density) ----------------
+   A record's second line (.gi-sub: an address under a name, a date under a title) sits under it at Cozy and
+   beside it at Medium and Compact, so a row is one line. */
+.gi-sub { display: block; color: var(--text-muted); font-size: 0.88rem; }
+:root:is([data-gi-density="medium"], [data-gi-density="compact"]) .gi-sub { display: inline; margin-inline-start: 0.6em; }
+/* Row actions stay on their row's line at Compact. */
+:root[data-gi-density="compact"] td .row-actions { flex-wrap: nowrap; }
+/* A record list (.gi-records, items .gi-record): a card per record at Cozy, rows under a rule at Medium and
+   Compact. */
+.gi-records { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.gi-record { padding: var(--gi-card-pad); border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--surface); }
+:root:is([data-gi-density="medium"], [data-gi-density="compact"]) .gi-records { gap: 0; }
+:root:is([data-gi-density="medium"], [data-gi-density="compact"]) .gi-record { padding: var(--gi-row-pad-y) 0; border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; background: none; }
+/* A list and its detail (.gi-split: .gi-split-list, then .gi-split-detail): the detail under the list at Cozy
+   and on a narrow window; beside it from a 64rem window at Medium and Compact, and from 80rem at Cozy. */
+.gi-split { display: grid; gap: 1.5rem; }
+@media (min-width: 80rem) { .gi-split { grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.8fr); align-items: start; } }
+@media (min-width: 64rem) {
+  :root:is([data-gi-density="medium"], [data-gi-density="compact"]) .gi-split { grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.8fr); align-items: start; }
+}
+.gi-split-detail { position: sticky; top: calc(var(--bar-h, 0px) + 1rem); }
 
 /* ---------------- badges ---------------- */
 .badge {

@@ -134,17 +134,6 @@
   --gi-measure: 42rem;
   --gi-form-width: clamp(36rem, 28.8rem + 24vw, 75rem);
 
-  /* Density (GN-1881): Cozy, for touch, here; Compact, for a mouse, under the scale below. */
-  --gi-field-pad-y: 0.55rem;     /* an input's, select's or textarea's padding */
-  --gi-field-pad-x: 0.7rem;
-  --gi-field-line: 1.55;         /* its line height */
-  --gi-label-space: 1.1rem;      /* above a label */
-  --gi-label-gap: 0.3rem;        /* between a label and its field */
-  --gi-cell-pad-y: 0.55rem;      /* a table cell's padding */
-  --gi-cell-pad-x: 0.7rem;
-  --gi-btn-pad-y: 0.55em;        /* a button's padding */
-  --gi-btn-pad-x: 1.2em;
-
   --gi-bar-size-min: 2.5rem;
   --gi-bar-size-std: 3.75rem;
   --gi-bar-size-max: 4.5rem;
@@ -214,8 +203,56 @@
 }
 
 /* ---------------- density ----------------
-   Compact where the only pointer is fine and hovers: a mouse or trackpad, no touchscreen. A touch
-   screen, a pen, or a pointer the browser does not report keeps Cozy (SAP Fiori's Cozy and Compact). */
+   Cozy, Medium or Compact (README, Layout and Density): density.js puts the one that applies on
+   <html data-gi-density>, from the person's value for the pointer in use (data-gi-density-touch, -mouse) or that
+   pointer's default. Without the script, Compact where the only pointer is fine and hovers (a mouse or trackpad, no
+   touchscreen) and Cozy elsewhere, as SAP Fiori's Cozy and Compact. Text never changes size with the density. */
+:root, :root[data-gi-density="cozy"] {
+  --gi-field-pad-y: 0.55rem;     /* an input's, select's or textarea's padding */
+  --gi-field-pad-x: 0.7rem;
+  --gi-field-line: 1.55;         /* its line height */
+  --gi-label-space: 1.1rem;      /* above a label */
+  --gi-label-gap: 0.3rem;        /* between a label and its field */
+  --gi-cell-pad-y: 0.55rem;      /* a table cell's padding */
+  --gi-cell-pad-x: 0.7rem;
+  --gi-btn-pad-y: 0.55em;        /* a button's padding */
+  --gi-btn-pad-x: 1.2em;
+  --gi-row-pad-y: 0.9rem;        /* a list's or settings page's row */
+  --gi-card-pad: 1.1rem 1.2rem;  /* a .card's padding */
+  --gi-page-pad-top: 2rem;       /* above main's content */
+  --gi-pair-min: 14rem;          /* the least width of a field in a .field-pair */
+}
+:root[data-gi-density="medium"] {
+  --gi-field-pad-y: 0.375rem;
+  --gi-field-pad-x: 0.6rem;
+  --gi-field-line: 1.45;
+  --gi-label-space: 0.8rem;
+  --gi-label-gap: 0.22rem;
+  --gi-cell-pad-y: 0.42rem;
+  --gi-cell-pad-x: 0.65rem;
+  --gi-btn-pad-y: 0.45em;
+  --gi-btn-pad-x: 1.1em;
+  --gi-row-pad-y: 0.65rem;
+  --gi-card-pad: 0.9rem 1rem;
+  --gi-page-pad-top: 1.6rem;
+  --gi-pair-min: 12rem;
+}
+:root[data-gi-density="compact"] {
+  --gi-field-pad-y: 0.2rem;
+  --gi-field-pad-x: 0.5rem;
+  --gi-field-line: 1.35;
+  --gi-label-space: 0.5rem;
+  --gi-label-gap: 0.15rem;
+  --gi-cell-pad-y: 0.3rem;
+  --gi-cell-pad-x: 0.6rem;
+  --gi-btn-pad-y: 0.35em;
+  --gi-btn-pad-x: 1em;
+  --gi-row-pad-y: 0.4rem;
+  --gi-card-pad: 0.7rem 0.85rem;
+  --gi-page-pad-top: 1.25rem;
+  --gi-pair-min: 10rem;
+}
+/* The same Compact values, for a page without density.js. */
 @media (pointer: fine) and (hover: hover) {
   @media not all and (any-pointer: coarse) {
     :root {
@@ -228,9 +265,18 @@
       --gi-cell-pad-x: 0.6rem;
       --gi-btn-pad-y: 0.35em;
       --gi-btn-pad-x: 1em;
+      --gi-row-pad-y: 0.4rem;
+      --gi-card-pad: 0.7rem 0.85rem;
+      --gi-page-pad-top: 1.25rem;
+      --gi-pair-min: 10rem;
     }
   }
 }
+
+/* A target's least height: 24px (WCAG 2.5.8), and 44px wherever any pointer is coarse (WCAG 2.5.5, Apple's 44pt),
+   at every density. Buttons (the bar's keep to the bar), fields and the account menu's items hold to it. */
+:root { --gi-target-min: 24px; }
+@media (any-pointer: coarse) { :root { --gi-target-min: 44px; } }
 
 /* A game page pins the bar at its minimum (page({ density: 'compact' })); a classroom page, the
    footer. */
@@ -441,6 +487,7 @@
 .gi-account-menu button {
   display: block;
   width: 100%;
+  min-height: var(--gi-target-min);
   text-align: left;
   padding: 0.45rem 0.6rem;
   border-radius: 0.35rem;
@@ -470,6 +517,20 @@
 .gi-account-switch .gi-account-state { display: block; font-size: 0.78rem; color: var(--text-muted); }
 .gi-account-menu .gi-account-remove { flex: none; width: auto; padding: 0.3rem 0.45rem; font-size: 0.8rem; color: var(--text-muted); }
 .gi-account-menu .gi-account-more { font-size: 0.85rem; color: var(--text-muted); }
+/* Density (density.js): the label for the pointer in use, and its three buttons side by side. */
+.gi-account-density { padding: 0.3rem 0.6rem 0.2rem; }
+.gi-account-density-label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.3rem; }
+:root[data-gi-pointer="mouse"] [data-gi-density-for="touch"], :root:not([data-gi-pointer="mouse"]) [data-gi-density-for="mouse"] { display: none; }
+.gi-account-density-choices { display: flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--surface-2); }
+.gi-account-menu .gi-account-density-choices button {
+  flex: 1 1 0; width: auto; text-align: center; padding: 0.3rem 0.4rem; border-radius: var(--radius-pill); font-size: 0.85rem; white-space: nowrap;
+}
+.gi-account-menu .gi-account-density-choices button[aria-checked="true"] { background: var(--accent); color: var(--accent-on); font-weight: 600; }
+.gi-account-menu .gi-account-density-choices button[aria-checked="true"]:hover { background: var(--accent-hover); }
+.gi-account-density-status { display: block; margin-top: 0.3rem; font-size: 0.82rem; color: var(--urgent); }
+.gi-account-density-status[hidden] { display: none; }
+/* Without density.js the buttons would do nothing. */
+:root:not([data-gi-pointer]) .gi-account-density, :root:not([data-gi-pointer]) .gi-account-density + .gi-account-rule { display: none; }
 .gi-account-list.gi-account-all { max-height: min(20rem, 55vh); overflow-y: auto; overscroll-behavior: contain; }
 
 /* ---------------- buttons ----------------
@@ -482,6 +543,7 @@
   font: inherit;
   font-weight: 600;
   font-size: 0.95rem;
+  min-height: var(--gi-target-min);
   padding: var(--gi-btn-pad-y) var(--gi-btn-pad-x);
   border-radius: var(--radius-pill);
   border: 1.5px solid transparent;

@@ -3,6 +3,27 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.40.0 — 2026-12-11
+
+- Density (GN-1880): Cozy, Medium or Compact, a person's GateIron preference for each kind of pointer
+  (`ui.densityTouch`, default Cozy; `ui.densityMouse`, default Compact), read from `<html data-gi-density-touch
+  data-gi-density-mouse>` by the new `assets/density.js` (in `<head>`, no `defer`), which writes the one in use as
+  `data-gi-density` and the pointer as `data-gi-pointer`. `GateIronDensity` `get`, `pointer`, `set`, `use`.
+  `page({ densityTouch, densityMouse })` writes them and loads the script; `densityAttrs()` is the same for a site
+  with its own shell. README, Layout and Density, is the guide every site follows, with its checklist.
+- Account menu: `account.density` (`{ saveUrl }`) shows Cozy, Medium and Compact for the pointer in use; a press
+  changes the page, `PATCH`es `{ ns: 'ui', set }` to `saveUrl` and fires `gi-density` on `document`.
+- Tokens: a Medium set between Cozy and Compact on `:root[data-gi-density]`, and new `--gi-row-pad-y`,
+  `--gi-card-pad`, `--gi-page-pad-top`, `--gi-pair-min` and `--gi-target-min`. Without density.js the pointer
+  decides, as before.
+- Targets: `--gi-target-min` is 24px, and 44px wherever any pointer is coarse, at every density: `.btn` outside the bar, `main`'s
+  bare buttons, fields and selects, the account menu's items and the settings page's choices are at least that tall.
+  On a touch screen a `.btn-small` outside the bar is now 44px tall.
+- Layout by density: `.gi-sub` (a record's second line, under it at Cozy and beside it at Medium and Compact),
+  `.gi-records`/`.gi-record` (cards at Cozy, ruled rows denser), `.gi-split` (a list's detail beside it from 64rem
+  at Medium and Compact, 80rem at Cozy), `.row-actions` on one line in a Compact table, `.field-pair` columns from
+  `--gi-pair-min`, `.card` and settings rows from the tokens.
+
 ## 0.39.1 — 2026-12-11
 
 - Types (GN-2658): JSDoc types on every export (`Tab` from `readTab`, the bar's, footer's and page's options,
