@@ -9,6 +9,8 @@
   --gi-confirm-scrim: rgba(0, 0, 0, 0.45);
   width: min(var(--gi-confirm-width), calc(100vw - 2rem));
   max-width: none;
+  /* Centered in the window, as the browser's own style does, which a site's universal margin reset would undo. */
+  margin: auto;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);

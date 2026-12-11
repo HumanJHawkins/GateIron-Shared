@@ -548,8 +548,8 @@ thing, its action as the button, and Cancel. `assets/confirm.js` builds it on th
 `confirm.css` draws it over `chrome.css` or `brand.css`.
 
 ```html
-<link rel="stylesheet" href="/brand/confirm.css?v=0.38.0">
-<script src="/brand/confirm.js?v=0.38.0" defer></script>
+<link rel="stylesheet" href="/brand/confirm.css?v=0.38.1">
+<script src="/brand/confirm.js?v=0.38.1" defer></script>
 ```
 
 ```js

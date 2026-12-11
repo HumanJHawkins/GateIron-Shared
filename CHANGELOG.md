@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.38.1 — 2026-12-10
+
+- Confirmation dialog: centered under a site's universal `margin: 0` reset, which left it at the window's top.
+  Use 0.38.1, not 0.38.0.
+
 ## 0.38.0 — 2026-12-10
 
 - Confirmation dialog (GN-2715): `assets/confirm.js` and `confirm.css`. `GateIronConfirm({ title, action, cancel, text })`
