@@ -45,7 +45,7 @@ const urlFor = (name) => { const u = new URL(url); u.pathname = '/' + name; retu
 
 // THE FAKE GATEIRON: the truth for each root, the feed it writes, and the preferences of each person.
 function fakeGateIron(ns) {
-  const st = { seq: 0, lo: 1, events: [], roots: new Map(), prefs: new Map(), down: false, asked: [] };
+  const st = { seq: 0, lo: 1, events: [], roots: new Map(), prefs: new Map(), down: false, asked: [], snapFails: new Set(), answers: new Map() };
   st.registry = { products: [{ ns: 'ui', keys: [{ key: 'ui.theme', default: 'system' }] }, { ns, keys: [{ key: ns + '.mail.digest', default: 'daily' }] }, { ns: 'other', keys: [{ key: 'other.x.y', default: 1 }] }] };
   const emit = (e) => { st.events.push(Object.assign({ seq: ++st.seq, at: new Date().toISOString(), userId: null, ns: null }, e)); };
   const LISTS = {
@@ -97,6 +97,7 @@ function fakeGateIron(ns) {
       if (u.pathname === '/api/v1/orgs') { return send(res, 200, { orgs: [...st.roots.keys()].map((id) => ({ id, name: st.roots.get(id).orgs.get(id).name, version: 1 })) }); }
       if ((m = /^\/api\/v1\/orgs\/([^/]+)$/.exec(u.pathname))) {
         const r = st.roots.get(m[1]);
+        if (st.snapFails.has(m[1])) { return send(res, 500, { error: 'Something went wrong.' }); }
         if (!r) { return send(res, 404, { error: 'No such organization.' }); }
         const snap = { seq: st.seq };
         for (const [list] of Object.values(LISTS)) { snap[list] = [...r[list].values()]; }
@@ -104,6 +105,7 @@ function fakeGateIron(ns) {
       }
       if ((m = /^\/prefs\/v1\/subjects\/user\/([^/]+)$/.exec(u.pathname))) {
         if (u.searchParams.get('ns') !== ns) { return send(res, 400, { error: 'ns' }); }
+        if (st.answers.has(m[1])) { return send(res, st.answers.get(m[1]), { error: 'Refused.' }); }
         const p = st.prefs.get(m[1]);
         if (!p) { return send(res, 404, { error: 'This person has not used this site.' }); }
         const etag = '"' + p.version + '"';
@@ -311,4 +313,48 @@ test('prefs.set writes through with If-Match and refreshes the copy; a stale ver
   assert.equal((await one('SELECT body FROM gi_pref_cache WHERE sub = $1', [p1])).body.values[NS + '.mail.digest'].value, 'weekly');
   gi.setPref(p1, 'ui.theme', 'dark');      // changed elsewhere; the copy has not heard
   await assert.rejects(sync.prefs.set(p1, { set: { 'ui.theme': 'light' } }), (e) => e.status === 412);
+});
+
+test('a root whose snapshot failed after its link is snapshotted at the next poll', { skip }, async () => {
+  const D = crypto.randomUUID();
+  gi.link(D, 'Third Customer');
+  gi.put('membership', D, { orgId: D, userId: p2, role: 'member', status: 'active', source: 'roster' }, true);
+  gi.snapFails.add(D);
+  const sync = make();
+  await assert.rejects(sync.poll());
+  assert.equal(Number((await one("SELECT value FROM gi_sync_state WHERE key = 'cursor'")).value), gi.seq, 'the cursor passed the link');
+  assert.deepEqual((await one("SELECT value FROM gi_sync_state WHERE key = 'awaiting'")).value, [D]);
+  gi.snapFails.delete(D);
+  await sync.poll();
+  assert.equal(await count('gi_membership', 'root_id = $1 AND user_id = $2', [D, p2]), 1, 'the snapshot was taken');
+  assert.deepEqual((await one("SELECT value FROM gi_sync_state WHERE key = 'awaiting'")).value, []);
+});
+
+test('prefs: a 403 drops the cached copy and answers the defaults', { skip }, async () => {
+  const sync = make();
+  gi.setPref(p2, NS + '.mail.digest', 'weekly');
+  assert.equal((await sync.prefs.get(p2)).values[NS + '.mail.digest'].value, 'weekly');
+  gi.answers.set(p2, 403);
+  await pool.query('UPDATE gi_pref_cache SET stale = true WHERE sub = $1', [p2]);
+  const v = await sync.prefs.get(p2);
+  assert.equal(v.values[NS + '.mail.digest'].source, 'default');
+  assert.equal(await count('gi_pref_cache', 'sub = $1', [p2]), 0);
+  gi.answers.delete(p2);
+});
+
+test('refreshing stale prefs drops an entry GateIron refuses and goes on to the next', { skip }, async () => {
+  const sync = make();
+  const x = crypto.randomUUID();
+  gi.setPref(x, NS + '.mail.digest', 'off');
+  await sync.prefs.get(x);
+  await sync.prefs.get(p1);
+  gi.answers.set(x, 400);
+  gi.setPref(p1, NS + '.mail.digest', 'weekly');
+  await pool.query("UPDATE gi_pref_cache SET stale = true, fetched_at = now() - interval '1 hour' WHERE sub = $1", [x]);
+  await sync.poll();
+  assert.equal(await count('gi_pref_cache', 'sub = $1', [x]), 0, 'the refused entry is gone');
+  const row = await one('SELECT body, stale FROM gi_pref_cache WHERE sub = $1', [p1]);
+  assert.equal(row.stale, false);
+  assert.equal(row.body.values[NS + '.mail.digest'].value, 'weekly', 'and the next was refreshed');
+  gi.answers.delete(x);
 });
