@@ -3,6 +3,14 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.37.0 — 2026-12-10
+
+- prefsNav: a phone drill-down. `prefsNavHtml(nav, { list })` names the list's own address; on a phone that address
+  shows the list alone and every other page a back link (`backLabel`, default "Preferences") in place of the menu
+  button. A site marks its own elements `[data-gi-prefs-page]` (hidden on the list screen) and `[data-gi-prefs-list]`
+  (hidden on a page). `focusHeading(h1)` focuses a page's heading on a phone. Sites that pass no `list` are unchanged.
+- settings: the empty search reads "No preferences match."
+
 ## 0.36.2 — 2026-12-10
 
 - Sync: a membership event marks that person's cached preferences stale, so an organization's locks and defaults
