@@ -9,17 +9,11 @@ addresses in step with it.
 ## Install
 
 ```bash
-npm install --allow-git=all github:HumanJHawkins/GateIron-Shared#v0.22.5
+npm install gateiron-shared
 ```
 
-Install a tag, not a branch.
-
-npm 12 blocks git dependencies by default (`EALLOWGIT`). Put `allow-git=all`
-in the project's `.npmrc` so the setting travels with the repository. The
-narrower `root` looks right and works for a first install, but refuses an
-already-locked git dependency on reinstall (npm/cli#9189), so an upgrade fails
-until it is widened. A container build also needs `git` installed and `.npmrc`
-copied before `npm ci`.
+Published to npm by version. A site upgrades by version like any package; no git dependency and no
+`allow-git` in `.npmrc`.
 
 ## Serve the assets
 
@@ -1034,10 +1028,12 @@ Not here:
 
 ## Versioning
 
-Semver; the tag is the contract. Changing a token's value is a minor. Removing
+Semver; the published version is the contract. Changing a token's value is a minor. Removing
 a token, renaming a class, or changing what a function returns is a major;
 before 1.0 it is a minor marked **Breaking** in the changelog.
-`CHANGELOG.md` carries the release notes.
+`CHANGELOG.md` carries the release notes. A release: bump `version` and the changelog on `main`,
+tag it `v<version>` and push the tag; `publish.yml` tests it and publishes it to npm with trusted
+publishing.
 
 ## License
 
