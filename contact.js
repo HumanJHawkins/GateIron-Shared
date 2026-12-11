@@ -40,9 +40,13 @@ function field(id, label, control) {
  *   messages      { sending, sent, network, unexpected } for the page script
  *   afterHtml     trusted HTML placed after the form, unescaped
  *   idPrefix      prefix for the field ids, for two forms on one page
+ * @param {{ action: string, label?: string, title?: string, lead?: string, placeholder?: string, submitLabel?: string,
+ *   note?: string, backdrop?: string, turnstileSiteKey?: string, draftKey?: string,
+ *   messages?: Partial<Record<'sending' | 'sent' | 'network' | 'unexpected', string>>, afterHtml?: string, idPrefix?: string }} opts
+ * @returns {string}
  */
 function contactForm(opts) {
-  const o = opts || {};
+  const o = opts || /** @type {typeof opts} */ ({});
   if (!o.action) { throw new Error('contactForm: action is required'); }
   const p = o.idPrefix || 'gi-contact';
   const m = Object.assign({}, DEFAULT_MESSAGES, o.messages);
@@ -87,6 +91,9 @@ const oneLine = (v) => stripTags(v).replace(/[\r\n]+/g, ' ').trim();
  *   { problem: 'incomplete' }           a field is empty or the address is not one
  *   { problem: 'too-long' }             a field is over its limit
  *   { fields: { name, email, subject, message } }   tags stripped, name and subject on one line
+ * @param {Record<string, any> | null | undefined} body
+ * @returns {{ spam: true, problem?: undefined, fields?: undefined } | { problem: 'incomplete' | 'too-long', spam?: undefined, fields?: undefined }
+ *   | { fields: { name: string, email: string, subject: string, message: string }, spam?: undefined, problem?: undefined }}
  */
 function readContact(body) {
   const b = body || {};
@@ -102,6 +109,7 @@ function readContact(body) {
 
 // Cloudflare Turnstile. True with no secret configured; false on a missing or forged token; true
 // when Cloudflare itself cannot be reached, so its outage does not take the form down.
+/** @param {string | null | undefined} secret @param {string | null | undefined} token @param {string} [ip] @returns {Promise<boolean>} */
 async function verifyTurnstile(secret, token, ip) {
   if (!secret) { return true; }
   if (!token) { return false; }

@@ -10,7 +10,7 @@
 // layout: 'list' draws the categories one under another with no sidebar, for a page with its own
 // navigation (gateiron-shared/prefsNav); fromPrefs(answer, opts) turns GateIron's preferences API
 // answer into categories.
-(function (root, api) {
+(function (/** @type {any} */ root, api) {
   if (typeof module === 'object' && module.exports) { module.exports = api; } else { root.GateIronSettings = api; }
   if (typeof document !== 'undefined' && typeof module === 'undefined') {
     var start = function () { Array.prototype.forEach.call(document.querySelectorAll('[data-gi-settings]'), api.wire); };
@@ -21,6 +21,32 @@
 
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+
+  /**
+   * @typedef {{ id: string, label: string, type?: 'switch' | 'radio' | 'select' | 'number' | 'range' | 'text' | 'action', controlHtml?: string,
+   *   description?: string, keywords?: string[], value?: any, default?: any, options?: { value: string | number, label: string }[],
+   *   min?: number, max?: number, step?: number, maxLength?: number, multiline?: boolean, locked?: string, source?: string,
+   *   modified?: boolean, resettable?: boolean, modes?: { value: string, label: string }[], mode?: string, actionLabel?: string,
+   *   href?: string }} SettingsRow
+   */
+  /** @typedef {{ id: string, label: string, description?: string, rows: SettingsRow[] }} SettingsCategory */
+  /**
+   * @typedef {{ categories?: SettingsCategory[], layout?: 'list', start?: string | null, query?: string, accountHref?: string,
+   *   backLabel?: string, title?: string, searchLabel?: string, navLabel?: string, emptyText?: string, resetLabel?: string,
+   *   modifiedLabel?: string, savedText?: string, failedText?: string, failedRowText?: string, accountLabel?: string,
+   *   modeLabel?: string }} SettingsOptions
+   */
+  /**
+   * A key as GateIron's preferences API answers it (api/prefs/values, or an organization's).
+   * @typedef {{ key: string, type: 'bool' | 'choice' | 'int' | 'text', label?: string, help?: string, search?: string[], value: any, default: any,
+   *   choices?: (string | number)[], min?: number, max?: number, maxLength?: number, multiline?: boolean, section?: string, order?: number,
+   *   source?: string, lockedBy?: { orgId?: string, name: string } | null, from?: { orgId?: string, name: string } | null,
+   *   scope?: string, enforceable?: boolean, mode?: string }} PrefKey
+   */
+  /**
+   * @typedef {{ org?: boolean, here?: boolean, words?: Partial<Record<string, string>>,
+   *   choiceLabels?: Record<string, Record<string, string>> }} PrefRowOptions
+   */
 
   var WORDS = {
     title: 'Preferences',
@@ -117,9 +143,9 @@
       + '</div>';
   }
 
-  /** The whole page: plain data in, escaped HTML out. Every word is an option (WORDS). */
+  /** The whole page: plain data in, escaped HTML out. Every word is an option (WORDS). @param {SettingsOptions} [opts] @returns {string} */
   function settingsHtml(opts) {
-    var o = opts || {};
+    var o = opts || /** @type {SettingsOptions} */ ({});
     var w = {};
     Object.keys(WORDS).forEach(function (k) { w[k] = o[k] != null ? o[k] : WORDS[k]; });
     var back = o.backLabel != null ? o.backLabel : w.title;
@@ -253,33 +279,35 @@
     if (line) { line.hidden = !!ok; }
   }
 
-  /** Saved, or Could not save, announced and shown on the row, for a save the site made itself (a controlHtml row). */
+  /** Saved, or Could not save, announced and shown on the row, for a save the site made itself (a controlHtml row). @param {Element} el @param {boolean} ok */
   function say(el, ok) {
     var rootEl = el.closest('[data-gi-settings]');
     rowSaved(el.closest('.gi-settings-row'), ok);
     announce(rootEl, rootEl.getAttribute(ok ? 'data-saved' : 'data-failed'));
   }
 
-  /** Shows or clears a controlHtml row's Modified mark and Reset, after the site's own control changed it. */
+  /** Shows or clears a controlHtml row's Modified mark and Reset, after the site's own control changed it. @param {Element} el @param {boolean} on */
   function markModified(el, on) {
     el.closest('.gi-settings-row').classList.toggle('gi-settings-is-modified', !!on);
   }
 
   /** The category open by choice (a # or start): a redrawn page passes it as start. A panel (opened
-      with start) with none open gives '', which redraws a panel at its overview; a page gives null. */
+      with start) with none open gives '', which redraws a panel at its overview; a page gives null.
+      @param {Element} el @returns {string | null} */
   function openCategory(el) {
     var rootEl = el.closest('[data-gi-settings]');
     return rootEl.getAttribute('data-gi-open') || (rootEl.hasAttribute('data-gi-start') ? '' : null);
   }
 
+  /** Wires a page drawn by settingsHtml, once. @param {Element} rootEl */
   function wire(rootEl) {
     if (!rootEl || rootEl.getAttribute('data-gi-wired')) { return; }
     rootEl.setAttribute('data-gi-wired', '1');
-    var search = rootEl.querySelector('[data-gi-settings-search]');
-    var empty = rootEl.querySelector('.gi-settings-empty');
+    var search = /** @type {HTMLInputElement} */ (rootEl.querySelector('[data-gi-settings-search]'));
+    var empty = /** @type {HTMLElement} */ (rootEl.querySelector('.gi-settings-empty'));
     var cats = Array.prototype.slice.call(rootEl.querySelectorAll('section.gi-settings-cat'));
     var links = Array.prototype.slice.call(rootEl.querySelectorAll('.gi-settings-nav a'));
-    var phone = window.matchMedia ? window.matchMedia(PHONE) : { matches: false };
+    var phone = /** @type {MediaQueryList} */ (window.matchMedia ? window.matchMedia(PHONE) : { matches: false });
     var say = function (text) { announce(rootEl, text); };
     // A list has no sidebar, search or categories to open: its rows, and the # naming one.
     var list = rootEl.hasAttribute('data-gi-list');
@@ -348,7 +376,7 @@
       if (window.location.hash.length > 1 && !named()) { return; }
       show();
       var c = current();
-      if (c) { c.querySelector('h2').focus(); } else if (!search.contains(document.activeElement)) { search.focus(); }
+      if (c) { /** @type {HTMLElement} */ (c.querySelector('h2')).focus(); } else if (!search.contains(document.activeElement)) { search.focus(); }
     };
     var onPhone = function () {
       if (!rootEl.isConnected) { phone.removeEventListener('change', onPhone); return; }
@@ -508,12 +536,14 @@
    * One key of GET api/prefs/values (or, with org, api/prefs/org/:id/values) as a settings row. here:
    * the per-site view of a ui key, where only a value for this site is the person's own. words and
    * choiceLabels ({ key: { choice: label } }) are options.
+   * @param {PrefKey} k @param {PrefRowOptions} [opts] @returns {SettingsRow}
    */
   function prefRow(k, opts) {
-    var o = opts || {};
+    var o = opts || /** @type {PrefRowOptions} */ ({});
     var w = {};
     Object.keys(PREF_WORDS).forEach(function (n) { w[n] = o.words && o.words[n] != null ? o.words[n] : PREF_WORDS[n]; });
     var labels = (o.choiceLabels && o.choiceLabels[k.key]) || {};
+    /** @type {SettingsRow} */
     var row = { id: k.key, label: k.label || k.key, description: k.help || '', keywords: k.search || [], value: k.value, default: k.default };
     if (k.type === 'bool') { row.type = 'switch'; } else if (k.type === 'choice') {
       row.type = (k.choices || []).length <= 4 ? 'radio' : 'select';
@@ -539,13 +569,16 @@
     return row;
   }
 
-  /** What done(true, update) needs from a key of a save's answer. */
+  /** What done(true, update) needs from a key of a save's answer.
+   * @param {PrefKey} k @param {PrefRowOptions} [opts] @returns {{ value: any, source: string, modified: boolean, mode: string | undefined }} */
   function prefUpdate(k, opts) {
     var r = prefRow(k, opts);
     return { value: r.value, source: r.source || '', modified: !!r.modified, mode: r.mode };
   }
 
-  /** A whole answer of the preferences API as categories: its sections in order, each with its keys in order. */
+  /** A whole answer of the preferences API as categories: its sections in order, each with its keys in order.
+   * @param {{ sections?: { id: string, label: string, order?: number }[], keys?: PrefKey[] } | null | undefined} answer
+   * @param {PrefRowOptions} [opts] @returns {SettingsCategory[]} */
   function fromPrefs(answer, opts) {
     var a = answer || {};
     var sections = (a.sections || []).slice().sort(function (x, y) { return (x.order || 0) - (y.order || 0); });

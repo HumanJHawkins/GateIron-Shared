@@ -29,10 +29,12 @@ const allowed = (s, a) => (a.startsWith('/*.') ? new RegExp(`^/[^/?#]+\\${a.slic
 const STATIC_FILE = /^[^?#]*\.(?:css|m?js|map|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|mp3|ogg|wav|mp4|webm)(?:[?#]|$)/i;
 const rooted = (s, allow) => typeof s === 'string' && /^\/(?![/\\])/.test(s) && !STATIC_FILE.test(s) && !allow.some((a) => allowed(s, a));
 
-/** `to` relative, for a page under <base href>: "/shop/cart" is "shop/cart", "/" is "./"; a static file stays as it is. */
+/** `to` relative, for a page under <base href>: "/shop/cart" is "shop/cart", "/" is "./"; a static file stays as it is.
+ * @type {(to: string, allow?: string[]) => string} */
 const rel = (to, allow = []) => (rooted(to, STATIC.concat(allow)) ? (to === '/' ? './' : to.slice(1)) : to);
 
-/** The root-relative page, form and API addresses in `html`: [{ attr, url, line }]. */
+/** The root-relative page, form and API addresses in `html`.
+ * @param {string} html @param {string[]} [allow] @returns {{ attr: string, url: string, line: number }[]} */
 function rootRelative(html, allow = []) {
   const ok = STATIC.concat(allow);
   const out = [];

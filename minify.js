@@ -22,7 +22,10 @@ function filesUnder(dir, rel = '') {
   return out;
 }
 
-/** Minifies dir (or a fresh copy of it at `copy`); returns the files minified and their sizes before and after. */
+/**
+ * Minifies dir (or a fresh copy of it at `copy`); returns the files minified and their sizes before and after.
+ * @param {string} dir @param {{ copy?: string, skip?: string[] }} [opts] @returns {{ files: number, before: number, after: number }}
+ */
 function minifyDir(dir, { copy, skip = [] } = {}) {
   const { transformSync } = require('esbuild');
   let root = dir;
