@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.40.1 — 2026-12-11
+
+- `possessive(name)` (`gateiron-shared/possessive`, `/brand/possessive.js` as `GateIronPossessive`): ’s, an apostrophe alone
+  after a final s, nothing after a name already possessive.
+- The account menu's Density buttons are one Tab stop, on the chosen button; Left and Right move within it.
+
 ## 0.40.0 — 2026-12-11
 
 - Density (GN-1880): Cozy, Medium or Compact, a person's GateIron preference for each kind of pointer

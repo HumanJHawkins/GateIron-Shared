@@ -33,7 +33,10 @@
     root.setAttribute('data-gi-density', level);
     root.setAttribute('data-gi-pointer', cls);
     Array.prototype.forEach.call(document.querySelectorAll('[data-gi-density-choice]'), function (b) {
-      b.setAttribute('aria-checked', String(b.getAttribute('data-gi-density-choice') === level));
+      var on = b.getAttribute('data-gi-density-choice') === level;
+      b.setAttribute('aria-checked', String(on));
+      // One Tab stop for the group, on the chosen button; Left and Right move within it.
+      b.tabIndex = on ? 0 : -1;
     });
   }
   [fine, coarse].forEach(function (q) {
