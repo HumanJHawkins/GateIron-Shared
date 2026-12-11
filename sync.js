@@ -2,17 +2,14 @@
 // A SITE'S COPY OF GATEIRON'S ORGANIZATIONS AND PREFERENCES (GateIron.com docs/ORGS-AND-PREFERENCES.md, "The Change
 // Feed" and "The Site's Copy"). The gi_* tables in the site's own Postgres follow GateIron's change feed: events are
 // applied in seq order with the cursor saved in the same transaction, a 410 or a first start rebuilds from snapshots,
-// and a nightly reconciliation repairs drift. A person's preferences are cached per organization and served from the
-// cache while GateIron is unreachable. Node's built-ins only; the site passes its own Postgres client.
+// and a nightly reconciliation repairs drift. A person's preferences are prefs.js's cache, stored in gi_pref_cache
+// and gi_sync_state. Node's built-ins only; the site passes its own Postgres client.
+
+const { prefsCache, client, fail, poller } = require('./prefs');
 
 const PAGE = 500;
 const POLL_MS = 60 * 1000;
 const RECONCILE_MS = 24 * 3600 * 1000;
-const PREFS_MAX_AGE_MS = 10 * 60 * 1000;
-const REGISTRY_MAX_AGE_MS = 3600 * 1000;
-const REFRESH_PER_POLL = 50;
-const FEED_TIMEOUT_MS = 15000;
-const PREFS_TIMEOUT_MS = 3000;
 
 // Each topic's table: its key columns, then the rest. Every row also has root_id, the root of its tree. A column
 // is the payload's camelCase field in snake_case.
@@ -74,28 +71,13 @@ function ddl() {
  */
 function createSync(opts) {
   for (const k of ['gateiron', 'clientId', 'clientSecret', 'ns', 'db']) { if (!opts || !opts[k]) { throw new Error('createSync: ' + k + ' is required'); } }
-  const base = String(opts.gateiron).replace(/\/+$/, '');
   const ns = opts.ns;
   const db = opts.db;
-  const f = opts.fetch || globalThis.fetch;
-  const pollMs = opts.pollMs || POLL_MS;
   const pageSize = opts.pageSize || PAGE;
-  const log = opts.log || ((m) => console.error(m));
-  const auth = 'Basic ' + Buffer.from(encodeURIComponent(opts.clientId) + ':' + encodeURIComponent(opts.clientSecret)).toString('base64');
+  const call = client(opts);
 
   const q = async (c, sql, params) => rowsOf(await c.query(sql, params));
-  const tx = (fn) => db.tx((client) => fn(client));
-
-  async function call(method, path, { headers, body, timeout = FEED_TIMEOUT_MS } = {}) {
-    const h = Object.assign({ authorization: auth, accept: 'application/json' }, headers || {});
-    if (body !== undefined) { h['content-type'] = 'application/json'; }
-    const r = await f(base + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
-    let json = null;
-    const text = await r.text();
-    try { json = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
-    return { status: r.status, etag: r.headers.get('etag'), body: json };
-  }
-  const fail = (what, r) => Object.assign(new Error('GateIron ' + what + ': ' + r.status + (r.body && r.body.error ? ' ' + r.body.error : '')), { status: r.status, body: r.body });
+  const tx = (fn) => db.tx((c) => fn(c));
 
   // STATE
   async function getState(c, key) {
@@ -104,6 +86,35 @@ function createSync(opts) {
   }
   const setState = (c, key, value) => q(c, `INSERT INTO gi_sync_state (key, value, update_date) VALUES ($1, $2, now())
                                             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, update_date = now()`, [key, JSON.stringify(value)]);
+
+  // PREFERENCES: prefs.js's store over gi_pref_cache ('p:<sub>', a row per organization, '' for none) and gi_sync_state
+  // (every other key).
+  const store = {
+    async get(key) {
+      if (!key.startsWith('p:')) { return getState(db, key); }
+      const rows = await q(db, 'SELECT org_id AS org, etag, body, stale, fetched_at AS fetched FROM gi_pref_cache WHERE sub = $1', [key.slice(2)]);
+      if (!rows.length) { return null; }
+      return Object.fromEntries(rows.map((r) => [r.org, { etag: r.etag, body: r.body, stale: r.stale, fetchedAt: new Date(r.fetched).getTime() }]));
+    },
+    async set(key, value) {
+      if (!key.startsWith('p:')) { return setState(db, key, value); }
+      const sub = key.slice(2);
+      const orgs = Object.keys(value || {});
+      await tx(async (c) => {
+        await q(c, 'DELETE FROM gi_pref_cache WHERE sub = $1 AND NOT (org_id = ANY($2::text[]))', [sub, orgs]);
+        for (const org of orgs) {
+          const e = value[org];
+          await q(c, `INSERT INTO gi_pref_cache (sub, org_id, etag, body, stale, fetched_at) VALUES ($1, $2, $3, $4, $5, to_timestamp($6 / 1000.0))
+            ON CONFLICT (sub, org_id) DO UPDATE SET etag = EXCLUDED.etag, body = EXCLUDED.body, stale = EXCLUDED.stale, fetched_at = EXCLUDED.fetched_at`,
+          [sub, org, e.etag, JSON.stringify(e.body), !!e.stale, e.fetchedAt]);
+        }
+      });
+    },
+    async stale(limit) {
+      return (await q(db, 'SELECT sub FROM gi_pref_cache WHERE stale GROUP BY sub ORDER BY min(fetched_at) LIMIT ' + Number(limit))).map((r) => r.sub);
+    },
+  };
+  const cache = prefsCache({ call, ns, store });
 
   // ROWS
   async function upsert(c, topic, rootId, p) {
@@ -137,13 +148,7 @@ function createSync(opts) {
       if (ev.op === 'delete' || p.status !== 'active') { await dropRoot(c, rootId); return null; }
       return rootId;
     }
-    if (ev.topic === 'pref') {
-      if (ev.userId) { await q(c, 'UPDATE gi_pref_cache SET stale = true WHERE sub = $1', [ev.userId]); }
-      if (rootId && !ev.userId) { await q(c, 'UPDATE gi_pref_cache SET stale = true WHERE org_id IN (SELECT id::text FROM gi_org WHERE root_id = $1)', [rootId]); }
-      return null;
-    }
-    // A person joining or leaving changes which organization's defaults and locks reach them.
-    if (ev.topic === 'membership' && (ev.userId || p.userId)) { await q(c, 'UPDATE gi_pref_cache SET stale = true WHERE sub = $1', [ev.userId || p.userId]); }
+    if (ev.topic === 'pref') { return null; }
     if (!TABLES[ev.topic] || !rootId) { return null; }
     if (ev.topic === 'member_role' && (ev.ns || p.ns) !== ns) { return null; }
     if (ev.op === 'delete' || !keep(ev.topic, p)) { await remove(c, ev.topic, rootId, p); } else { await upsert(c, ev.topic, rootId, p); }
@@ -195,13 +200,13 @@ function createSync(opts) {
     return low;
   }
 
-  // RESYNC: reconcile, every cached preference marked stale, and the cursor set to `next` (from the 410), else the
+  // RESYNC: reconcile, the preferences' epoch moved, and the cursor set to `next` (from the 410), else the
   // lowest snapshot seq, else 0.
   async function resync(next) {
     const low = await reconcile();
     const cursor = next != null ? Number(next) : low != null ? low : 0;
+    await cache.bump();
     await tx(async (c) => {
-      await q(c, 'UPDATE gi_pref_cache SET stale = true');
       await setState(c, 'awaiting', []);
       await setState(c, 'cursor', cursor);
     });
@@ -215,9 +220,7 @@ function createSync(opts) {
     await tx(async (c) => { await setState(c, 'awaiting', ((await getState(c, 'awaiting')) || []).filter((r) => r !== rootId)); });
   }
 
-  // POLL: pages of events applied in order until the feed is read. One runs at a time; a ping during one runs
-  // another after it.
-  let running = null; let again = false;
+  // POLL: pages of events applied in order until the feed is read.
   async function readFeed() {
     let cursor = await getState(db, 'cursor');
     if (cursor == null) { cursor = await resync(null); }
@@ -229,6 +232,8 @@ function createSync(opts) {
       const events = r.body.events || [];
       const next = Number(r.body.next);
       const linked = [];
+      // Preferences are marked before the cursor moves; a page applied again marks them again, which is harmless.
+      await cache.note(events);
       await tx(async (c) => {
         for (const ev of events) { const root = await apply(c, ev); if (root) { linked.push(root); } }
         if (linked.length) { await setState(c, 'awaiting', [...new Set([...((await getState(c, 'awaiting')) || []), ...linked])]); }
@@ -238,143 +243,17 @@ function createSync(opts) {
       cursor = next;
       if (events.length < pageSize) { break; }
     }
-    await refreshStale();
-    await registryBody();
+    await cache.refresh();
+    await cache.registryBody();
     const at = await getState(db, 'reconciled');
     if (!at || Date.now() - Date.parse(at) > RECONCILE_MS) { await reconcile(); }
   }
-  function poll() {
-    if (running) { again = true; return running; }
-    running = (async () => {
-      try {
-        do { again = false; await readFeed(); } while (again);
-      } finally { running = null; }
-    })();
-    return running;
-  }
-
-  let timer = null;
-  const tick = () => { poll().catch((e) => log('gateiron sync: ' + e.message)); };
-  function start() {
-    if (timer) { return; }
-    timer = setInterval(tick, pollMs);
-    if (timer.unref) { timer.unref(); }
-    tick();
-  }
-  async function stop() {
-    if (timer) { clearInterval(timer); }
-    timer = null;
-    if (running) { await running.catch(() => {}); }
-  }
-
-  /** Express-compatible: answers 204 and reads the feed. */
-  function pingHandler(req, res) {
-    tick();
-    if (typeof res.status === 'function') { res.status(204).end(); } else { res.statusCode = 204; res.end(); }
-  }
-
-  // PREFERENCES
-  let registry = null;   // { at, etag, body }
-  async function registryBody() {
-    if (registry && Date.now() - registry.at < REGISTRY_MAX_AGE_MS) { return registry.body; }
-    if (!registry) {
-      const stored = await getState(db, 'registry');
-      if (stored) { registry = { at: 0, etag: stored.etag, body: stored.body }; }
-    }
-    try {
-      const r = await call('GET', '/prefs/v1/registry', { headers: registry && registry.etag ? { 'if-none-match': registry.etag } : {}, timeout: PREFS_TIMEOUT_MS });
-      if (r.status === 304 && registry) { registry.at = Date.now(); } else if (r.status === 200 && r.body) {
-        registry = { at: Date.now(), etag: r.etag, body: r.body };
-        await setState(db, 'registry', { etag: r.etag, body: r.body });
-      }
-    } catch (e) { /* unreachable: the stored copy serves */ }
-    return registry ? registry.body : null;
-  }
-  // The registry's defaults for ui and this product's keys, shaped as GateIron's answer for a person.
-  async function defaults() {
-    const body = await registryBody();
-    const keys = !body ? [] : Array.isArray(body) ? body : Array.isArray(body.keys) ? body.keys
-      : Array.isArray(body.products) ? body.products.flatMap((p) => (p.keys || []).map((k) => Object.assign({ ns: p.ns }, k))) : [];
-    const values = {};
-    for (const k of keys) {
-      const kns = k.ns || String(k.key).split('.')[0];
-      if (kns === 'ui' || kns === ns) { values[k.key] = { value: k.default, source: 'default', lockedBy: null }; }
-    }
-    return { version: null, ns, values };
-  }
-
-  const subjectPath = (sub, org) => '/prefs/v1/subjects/user/' + encodeURIComponent(sub) + '?ns=' + encodeURIComponent(ns) + (org ? '&org=' + encodeURIComponent(org) : '');
-  const cached = async (sub, org) => (await q(db, 'SELECT etag, body, stale, fetched_at AS fetched FROM gi_pref_cache WHERE sub = $1 AND org_id = $2', [sub, org]))[0] || null;
-  const store = (sub, org, etag, body) => q(db, `INSERT INTO gi_pref_cache (sub, org_id, etag, body, stale, fetched_at) VALUES ($1, $2, $3, $4, false, now())
-    ON CONFLICT (sub, org_id) DO UPDATE SET etag = EXCLUDED.etag, body = EXCLUDED.body, stale = false, fetched_at = now()`, [sub, org, etag, JSON.stringify(body)]);
-
-  // Asks GateIron, revalidating the cached copy. Answers the body, or null for a person GateIron will not answer for
-  // (404 or 403), whose cached copy goes.
-  async function fetchPrefs(sub, org, row) {
-    const r = await call('GET', subjectPath(sub, org), { headers: row && row.etag ? { 'if-none-match': row.etag } : {}, timeout: PREFS_TIMEOUT_MS });
-    if (r.status === 304 && row) {
-      await q(db, 'UPDATE gi_pref_cache SET stale = false, fetched_at = now() WHERE sub = $1 AND org_id = $2', [sub, org]);
-      return row.body;
-    }
-    if (r.status === 200 && r.body) {
-      await store(sub, org, r.etag || (r.body.version != null ? String(r.body.version) : null), r.body);
-      return r.body;
-    }
-    if (r.status === 404 || r.status === 403) {
-      await q(db, 'DELETE FROM gi_pref_cache WHERE sub = $1 AND org_id = $2', [sub, org]);
-      return null;
-    }
-    throw fail('prefs', r);
-  }
-
-  const prefs = {
-    /** A person's resolved ui and product values in an organization (or none). @param {string} sub @param {{ org?: string }} [o] */
-    async get(sub, o = {}) {
-      const org = o.org ? String(o.org) : '';
-      const row = await cached(sub, org);
-      if (row && !row.stale && Date.now() - new Date(row.fetched).getTime() < PREFS_MAX_AGE_MS) { return row.body; }
-      try {
-        const body = await fetchPrefs(sub, org, row);
-        return body || defaults();
-      } catch (e) {
-        return row ? row.body : defaults();
-      }
-    },
-    /** Written through to GateIron. Throws with .status 412 when the cached version is stale, 409 when enforced.
-     * @param {string} sub @param {{ set?: object, reset?: string[], here?: boolean }} changes @param {{ org?: string }} [o] */
-    async set(sub, changes, o = {}) {
-      const org = o.org ? String(o.org) : '';
-      let row = await cached(sub, org);
-      if (!row || !row.etag) { await fetchPrefs(sub, org, row); row = await cached(sub, org); }
-      if (!row || !row.etag) { throw new Error('GateIron prefs: no version to write against for ' + sub); }
-      const r = await call('PATCH', subjectPath(sub, org), { headers: { 'if-match': row.etag }, body: changes || {}, timeout: PREFS_TIMEOUT_MS * 2 });
-      if (r.status !== 200 && r.status !== 204) {
-        if (r.status === 412) { await q(db, 'UPDATE gi_pref_cache SET stale = true WHERE sub = $1', [sub]); }
-        throw fail('prefs write', r);
-      }
-      await q(db, 'UPDATE gi_pref_cache SET stale = true WHERE sub = $1', [sub]);
-      return (await fetchPrefs(sub, org, null)) || defaults();
-    },
-  };
-
-  // A poll refreshes cached preferences the feed marked stale, a bounded number each time. An entry GateIron refuses
-  // goes; one it fails on stays stale. GateIron unreachable, refusing the site's credentials (401) or asking it to slow
-  // down (429) ends the round.
-  async function refreshStale() {
-    const rows = await q(db, 'SELECT sub, org_id AS org, etag, body FROM gi_pref_cache WHERE stale ORDER BY fetched_at LIMIT ' + REFRESH_PER_POLL);
-    for (const row of rows) {
-      try { await fetchPrefs(row.sub, row.org, row); } catch (e) {
-        if (e.status == null || e.status === 401 || e.status === 429) { return; }
-        if (e.status >= 400 && e.status < 500) { await q(db, 'DELETE FROM gi_pref_cache WHERE sub = $1 AND org_id = $2', [row.sub, row.org]); }
-      }
-    }
-  }
-
   async function migrate() {
     await tx(async (c) => { for (const s of ddl()) { await q(c, s); } });
   }
 
-  return { migrate, start, stop, poll, reconcile, resync, pingHandler, prefs };
+  const run = poller(readFeed, opts.pollMs || POLL_MS, opts.log || ((m) => console.error(m)), 'gateiron sync');
+  return { migrate, start: run.start, stop: run.stop, poll: run.poll, reconcile, resync, pingHandler: run.pingHandler, prefs: cache.prefs };
 }
 
 module.exports = { createSync };

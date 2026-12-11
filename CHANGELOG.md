@@ -3,6 +3,16 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.39.0 — 2026-12-11
+
+- Preferences (GN-2741): `gateiron-shared/prefs`, a person's GateIron preferences for a site with no database.
+  `createPrefs({ gateiron, clientId, clientSecret, ns, store })` with `start()`, `stop()`, `poll()`,
+  `pingHandler`, `prefs.get` and `prefs.set`, as `sync`'s. The cache lives in the site's key-value `store`
+  (`get`/`set` of JSON), or in memory. README, Preferences.
+- Sync: `prefs` is now `gateiron-shared/prefs` over `gi_pref_cache` and `gi_sync_state`; its calls and tables are
+  unchanged. An organization's default or lock, and a resync, no longer mark every cached entry stale: each is
+  checked again (`If-None-Match`) at its next read.
+
 ## 0.38.1 — 2026-12-10
 
 - Confirmation dialog: centered under a site's universal `margin: 0` reset, which left it at the window's top.
