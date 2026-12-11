@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "module": "nodenext",
+    "target": "es2024",
+    "lib": [
+      "es2024",
+      "dom"
+    ],
+    "types": [
+      "node"
+    ],
+    "strict": false,
+    "skipLibCheck": true,
+    "maxNodeModuleJsDepth": 0
+  },
+  "files": [
+    "chrome.js",
+    "contact.js",
+    "tabs.js",
+    "eslint.js",
+    "markdown.js",
+    "minify.js",
+    "sync.js",
+    "prefs.js",
+    "assets/settings.js",
+    "assets/prefsNav.js",
+    "assets/forms.js",
+    "assets/returnTo.js",
+    "test/types.check.js"
+  ]
+}

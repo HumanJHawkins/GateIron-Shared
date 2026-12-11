@@ -8,13 +8,33 @@
 // address it uses carry it. The `au` parameter, the site's header and the Referer are read too, for sites still on
 // them and for tabs opened before a site moved.
 
+/**
+ * The parts of an Express request (or Node's IncomingMessage) these read and change.
+ * @typedef {{ url?: string, originalUrl?: string, method?: string, protocol?: string, headers?: Record<string, string | string[] | undefined>,
+ *   get?: (name: string) => string | undefined, tabPath?: string | null, tabPathMode?: boolean }} TabRequest
+ */
+/**
+ * The parts of an Express response these change.
+ * @typedef {{ redirect?: Function, send?: Function, get?: (name: string) => any, tabKeep?: string | null | ((to: string) => string | null) }} TabResponse
+ */
+/**
+ * readTab's answer.
+ * @typedef {{ asked: string | null, source: 'path' | 'param' | 'header' | 'referer' | null, key: string | null,
+ *   signedOut: boolean, keep: string | null, background: boolean }} Tab
+ */
+/**
+ * @typedef {{ default: string | null, keys?: string[], gone?: string[], header?: string, param?: string, pattern?: RegExp,
+ *   origin?: string }} ReadTabOptions
+ */
+
 const KEY = /^[A-Za-z0-9_-]{6,16}$/;
 const GONE_MAX = 12;
 const PREFIX = /^\/u\/([A-Za-z0-9_-]{6,16})(?=[/?#]|$)/;
 
+/** `v` when it is a key, else null. @type {(v: any, pattern?: RegExp) => string | null} */
 const keyIn = (v, pattern = KEY) => (pattern.test(String(v == null ? '' : v)) ? String(v) : null);
 
-/** `url` without its /u/<key> prefix, and the key it named. */
+/** `url` without its /u/<key> prefix, and the key it named. @param {string} url @returns {{ url: string, key: string | null }} */
 function stripPath(url) {
   const m = PREFIX.exec(String(url));
   if (!m) { return { url, key: null }; }
@@ -22,7 +42,10 @@ function stripPath(url) {
   return { url: rest.startsWith('/') ? rest : `/${rest}`, key: m[1] };
 }
 
-/** `to`, a path on this site, under the account `key`'s prefix, or under none with no key; any other address as it is. */
+/**
+ * `to`, a path on this site, under the account `key`'s prefix, or under none with no key; any other address as it is.
+ * @template T @param {T} to @param {string | null | undefined} key @param {string} [param] @param {RegExp} [pattern] @returns {T | string}
+ */
 function withPath(to, key, param = 'au', pattern = KEY) {
   if (typeof to !== 'string' || !to.startsWith('/') || to.startsWith('//') || to.startsWith('/\\')) { return to; }
   const bare = stripParam(stripPath(to).url, param, pattern).url;
@@ -36,6 +59,7 @@ function withPath(to, key, param = 'au', pattern = KEY) {
  * its place), and starts every HTML page's head with <base href="/u/<key>/">, or "/", so the page's relative addresses
  * carry the tab's account. A site writes its page, form and API addresses relative ("shop/cart"); static files stay
  * absolute ("/css/site.css").
+ * @param {{ bare?: (string | RegExp)[] }} [opts] @returns {(req: any, res: any, next: () => void) => void}
  */
 function pathTab(opts = {}) {
   // bare: addresses no tab names, served and redirected without a prefix: [prefix string or RegExp].
@@ -68,19 +92,23 @@ function pathTab(opts = {}) {
   };
 }
 
-/** Every same-origin redirect of this answer goes under the key `keep` gives: a value, or a function of the target. */
+/**
+ * Every same-origin redirect of this answer goes under the key `keep` gives: a value, or a function of the target.
+ * @param {TabResponse} res @param {string | null | ((to: string) => string | null)} keep
+ */
 function keepPath(res, keep) { res.tabKeep = keep; }
 
 /**
  * The prefix a page of this tab belongs under: its key while the browser holds more than one account or the tab is not
  * the default's, else none. tab: readTab's answer.
+ * @param {Tab | null | undefined} tab @param {string[]} keys @param {string | null} def @returns {string | null}
  */
 function pathFor(tab, keys, def) {
   const k = tab && tab.keep;
   return k && (keys.length > 1 || k !== def) ? k : null;
 }
 
-/** `url` without `param`, and the key it named. */
+/** `url` without `param`, and the key it named. @param {string} url @param {string} [param] @param {RegExp} [pattern] @returns {{ url: string, key: string | null }} */
 function stripParam(url, param = 'au', pattern = KEY) {
   const q = url.indexOf('?');
   if (q < 0) { return { url, key: null }; }
@@ -96,7 +124,10 @@ function stripParam(url, param = 'au', pattern = KEY) {
   return { url: url.slice(0, q) + (rest.length ? `?${rest.join('&')}` : '') + frag, key };
 }
 
-/** `to`, a path on this site, naming the account `key`, or naming none with no key; any other address as it is. */
+/**
+ * `to`, a path on this site, naming the account `key`, or naming none with no key; any other address as it is.
+ * @template T @param {T} to @param {string | null | undefined} key @param {string} [param] @param {RegExp} [pattern] @returns {T | string}
+ */
 function withParam(to, key, param = 'au', pattern = KEY) {
   if (typeof to !== 'string' || !to.startsWith('/') || to.startsWith('//') || to.startsWith('/\\')) { return to; }
   const bare = stripParam(to, param, pattern).url;
@@ -106,7 +137,7 @@ function withParam(to, key, param = 'au', pattern = KEY) {
   return `${path}${path.includes('?') ? '&' : '?'}${param}=${encodeURIComponent(key)}${frag}`;
 }
 
-/** The keys a readable list cookie holds, under `name` or `__Host-name`. */
+/** The keys a readable list cookie holds, under `name` or `__Host-name`. @param {TabRequest} req @param {string} name @param {RegExp} [pattern] @returns {string[]} */
 function readList(req, name, pattern = KEY) {
   for (const part of String((req.headers && req.headers.cookie) || '').split(';')) {
     const i = part.indexOf('=');
@@ -118,7 +149,7 @@ function readList(req, name, pattern = KEY) {
   return [];
 }
 
-/** The cookie name a site writes: `__Host-` where the cookie is secure. */
+/** The cookie name a site writes: `__Host-` where the cookie is secure. @type {(name: string, secure?: boolean) => string} */
 const cookieName = (name, secure) => (secure ? `__Host-${name}` : name);
 
 /**
@@ -137,15 +168,18 @@ const cookieName = (name, secure) => (secure ? `__Host-${name}` : name);
  * - signedOut: it names an account not signed in here. A background request (fetch, XHR, EventSource, beacon) so
  *   answered gets a 401, never a redirect to sign in and never the default account.
  * - keep: the key every redirect of this answer names (keepOnRedirect).
+ * @param {TabRequest} req @param {ReadTabOptions} opts @returns {Tab}
  */
 function readTab(req, opts) {
   const o = Object.assign({ param: 'au', pattern: KEY, keys: [], gone: [] }, opts);
   if (o.default === undefined) { throw new TypeError('gateiron-shared tabs: readTab needs default, the account signed in or chosen last, or null'); }
   const stripped = stripParam(String(req.url || ''), o.param, o.pattern);
   if (typeof req.url === 'string') { req.url = stripped.url; }
+  /** @type {(h: string) => any} */
   const get = (h) => (typeof req.get === 'function' ? req.get(h) : (req.headers || {})[h.toLowerCase()]);
   const fetchSite = get('sec-fetch-site');
   let asked = req.tabPath ? keyIn(req.tabPath, o.pattern) : null;
+  /** @type {Tab['source']} */
   let source = asked ? 'path' : null;
   if (!asked) { asked = stripped.key; source = asked ? 'param' : null; }
   if (!asked && o.header) { asked = keyIn(get(o.header), o.pattern); source = asked ? 'header' : null; }
@@ -176,6 +210,7 @@ function readTab(req, opts) {
 /**
  * Every same-origin redirect of this answer names the key `keep` gives, replacing any it named: a value, or a function
  * of the redirect's target read at the redirect, for a sign-in that changes it.
+ * @param {TabResponse} res @param {string | null | ((to: string) => string | null)} keep @param {string} [param] @param {RegExp} [pattern]
  */
 function keepOnRedirect(res, keep, param = 'au', pattern = KEY) {
   if (typeof res.redirect !== 'function') { return; }
@@ -186,7 +221,7 @@ function keepOnRedirect(res, keep, param = 'au', pattern = KEY) {
   };
 }
 
-/** The gone list after `ended` keys signed out: each once, the newest last, the last GONE_MAX. */
+/** The gone list after `ended` keys signed out: each once, the newest last, the last GONE_MAX. @type {(gone: string[], ...ended: string[]) => string[]} */
 const addGone = (gone, ...ended) => gone.filter((k) => !ended.includes(k)).concat(ended).slice(-GONE_MAX);
 
 module.exports = { readTab, pathTab, keepPath, pathFor, stripPath, withPath, stripParam, withParam, keepOnRedirect, readList, cookieName, addGone, keyIn, KEY, GONE_MAX };

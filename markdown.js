@@ -10,10 +10,14 @@ const ins = require('markdown-it-ins');
 const mark = require('markdown-it-mark');
 const { HIGHLIGHTS, literalTyping } = require('./assets/markdownDialect.js');
 
+/** A checklist item: its line (0-based, in source), whether ticked, its key and its words.
+ * @typedef {{ line: number | undefined, done: boolean, key: string, text: string }} TaskLine */
+/** @typedef {InstanceType<typeof import('markdown-it')>} MarkdownIt */
+
 const COLOR_RE = new RegExp(`^\\{(${HIGHLIGHTS.join('|')})\\}`);
 
 // A checklist item's key: a hash of the item as written (FNV-1a), so a tick changes exactly the box drawn.
-const keyOf = (raw) => {
+const keyOf = (/** @type {string} */ raw) => {
   let h = 0x811c9dc5;
   for (const ch of raw) { h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0; }
   return h.toString(36);
@@ -25,6 +29,7 @@ const plainOf = (children) => children.map((c) => (c.type === 'text' || c.type =
 /**
  * A markdown-it with the dialect, for a site to render with (or add its own rules to first). Render
  * literalTyping(source), as renderMarkdown does. newTab (default true): links open in a new tab.
+ * @param {{ newTab?: boolean }} [opts] @returns {MarkdownIt}
  */
 function createMarkdown({ newTab = true } = {}) {
   const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
@@ -64,39 +69,50 @@ function createMarkdown({ newTab = true } = {}) {
       if (!m || !first || first.type !== 'text' || !first.content.startsWith(m[0].trimEnd())) { return; }
       first.content = first.content.slice(m[0].trimEnd().length).replace(/^[ \t]+/, '');
       const raw = tok.content.slice(m[0].length);
+      /** @type {any} */
       const box = new state.Token('task_box', '', 0);
-      const seen = (state.env.seenItems = state.env.seenItems || new Map());
+      const env = /** @type {{ seenItems?: Map<string, number>, tasks?: TaskLine[] }} */ (state.env);
+      const seen = (env.seenItems = env.seenItems || new Map());
       seen.set(raw, (seen.get(raw) || 0) + 1);
       box.meta = { n, done: m[1] !== ' ', key: `${keyOf(raw)}${seen.get(raw) > 1 ? `-${seen.get(raw)}` : ''}`, text: plainOf(tok.children) };
       n += 1;
       tok.children.unshift(box);
       item.attrJoin('class', 'task-item');
-      (state.env.tasks = state.env.tasks || []).push({ line: tok.map ? tok.map[0] : undefined, done: box.meta.done, key: box.meta.key, text: box.meta.text });
+      (env.tasks = env.tasks || []).push({ line: tok.map ? tok.map[0] : undefined, done: box.meta.done, key: box.meta.key, text: box.meta.text });
     });
   });
-  md.renderer.rules.task_box = (tokens, i) => `<input type="checkbox" class="task-box" data-task="${tokens[i].meta.n}" data-key="${
-    tokens[i].meta.key}"${tokens[i].meta.done ? ' checked' : ''} disabled aria-label="${md.utils.escapeHtml(tokens[i].meta.text)}"> `;
+  md.renderer.rules.task_box = (tokens, i) => {
+    const meta = /** @type {{ n: number, key: string, done: boolean, text: string }} */ (tokens[i].meta);
+    return `<input type="checkbox" class="task-box" data-task="${meta.n}" data-key="${meta.key}"${meta.done ? ' checked' : ''} disabled aria-label="${
+      md.utils.escapeHtml(meta.text)}"> `;
+  };
   return md;
 }
 
+/** @type {Record<string, MarkdownIt>} */
 const made = { true: null, false: null };
-const standard = (newTab) => made[newTab] || (made[newTab] = createMarkdown({ newTab }));
+const standard = (/** @type {boolean} */ newTab) => made[String(newTab)] || (made[String(newTab)] = createMarkdown({ newTab }));
 
-/** Markdown as HTML, safe to put on a page. newTab (default true): links open in a new tab. */
+/** Markdown as HTML, safe to put on a page. newTab (default true): links open in a new tab.
+ * @type {(source: string, opts?: { newTab?: boolean }) => string} */
 const renderMarkdown = (source, { newTab = true } = {}) => standard(newTab !== false).render(literalTyping(source));
 
 /** Words nobody wrote as Markdown (a name, an address, what a stranger typed), as Markdown that draws them as typed:
- *  no link, heading, list, reference or mention. The reader drops each backslash. */
+ *  no link, heading, list, reference or mention. The reader drops each backslash.
+ * @type {(words: string | null | undefined) => string} */
 const asTyped = (words) => String(words ?? '')
   .replace(/[\\`*_~=+[\]<&#|]|:(?=\S)|\/(?=\/)/g, '\\$&')
   .replace(/^(\s*)([-/])|-(?=\d)/gm, (m, lead, mk) => (mk ? `${lead}\\${mk}` : '\\-'))
   .replace(/^(\s*\d+)([.)])/gm, '$1\\$2');
 
-/** Its words with every box unticked, hashed: what a tick checks is unchanged since the page was drawn. */
+/** Its words with every box unticked, hashed: what a tick checks is unchanged since the page was drawn.
+ * @type {(source: string | null | undefined) => string} */
 const shapeOf = (source) => keyOf(String(source ?? '').replace(/\r\n/g, '\n').replace(/\[[ xX]\]/g, '[ ]'));
 
-/** Its checklist items in order: { line (0-based, in source), done, key, text }. md: the site's own, if it adds rules. */
+/** Its checklist items in order. md: the site's own, if it adds rules.
+ * @type {(source: string, md?: MarkdownIt) => TaskLine[]} */
 const taskLines = (source, md = standard(true)) => {
+  /** @type {{ tasks?: TaskLine[] }} */
   const env = {};
   md.parse(literalTyping(source), env);
   return env.tasks || [];

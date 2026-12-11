@@ -2,15 +2,16 @@
 // render the bar on the server; a page that fills the bar's slot after load serves it and calls
 // window.GateIronChrome.fillAccount(slot, { account } or { signIn }), and watchAccount to notice a
 // sign-out made in another tab.
-(function (root, api) {
+(function (/** @type {any} */ root, api) {
   if (typeof module === 'object' && module.exports) { module.exports = api; } else { root.GateIronChrome = api; }
 })(typeof self !== 'undefined' ? self : this, (function () {
   'use strict';
 
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  /** @param {any} v @returns {string} */
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
 
-  /** Two letters from a name, one from an address. Never empty. */
+  /** Two letters from a name, one from an address. Never empty. @param {{ name?: string | null, email?: string | null } | null | undefined} person @returns {string} */
   function initials(person) {
     var name = ((person && person.name) || '').trim();
     if (name) {
@@ -95,9 +96,10 @@
     var target = first && first.querySelector('a, button');
     if (target) { target.focus(); }
   }
-  if (typeof document !== 'undefined' && !(typeof self !== 'undefined' && self.GateIronChrome)) {
+  if (typeof document !== 'undefined' && !(typeof self !== 'undefined' && /** @type {any} */ (self).GateIronChrome)) {
     document.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('[data-gi-more]');
+      var t = /** @type {Element} */ (e.target);
+      var b = t.closest && t.closest('[data-gi-more]');
       if (b) { e.preventDefault(); showMore(b); }
     });
   }
@@ -118,8 +120,9 @@
    * another account. Both sit under the address, above `menu`. Pass no `accounts` when there are
    * none: a person with one account sees no switching item.
    */
+  /** @param {import('../chrome.js').AccountOptions} opts @returns {string} */
   function accountHtml(opts) {
-    var o = opts || {};
+    var o = opts || /** @type {typeof opts} */ ({});
     var account = o.account;
     if (!account) {
       if (o.signIn) {

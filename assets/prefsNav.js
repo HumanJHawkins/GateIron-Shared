@@ -10,7 +10,7 @@
 //
 //   nav:  { groups: [{ id, label, items: [{ id, label, href, current?, external?, sections?: [{ id, label, href }] }] }] }
 //   opts: { current: an item's id or href (else each item's own current), list, navLabel, menuLabel, backLabel }
-(function (root, api) {
+(function (/** @type {any} */ root, api) {
   if (typeof module === 'object' && module.exports) { module.exports = api; } else { root.GateIronPrefsNav = api; }
   if (typeof document !== 'undefined' && typeof module === 'undefined') {
     var start = function () { Array.prototype.forEach.call(document.querySelectorAll('[data-gi-prefs-nav]'), api.wire); };
@@ -26,8 +26,16 @@
   var PHONE = '(max-width: 48rem)';
   var count = 0;
 
+  /**
+   * GateIron's answer to GET /prefs/v1/nav/user/:sub (or api/prefs/nav).
+   * @typedef {{ id: string, label: string, href: string, external?: boolean, current?: boolean,
+   *   sections?: { id: string, label: string, href: string }[] }} PrefsNavItem
+   * @typedef {{ groups?: { id: string, label: string, items?: PrefsNavItem[] }[] }} PrefsNav
+   * @typedef {{ current?: string | null, list?: string | null, navLabel?: string, menuLabel?: string, backLabel?: string }} PrefsNavOptions
+   */
+  /** @param {PrefsNav | null | undefined} nav @param {PrefsNavOptions} [opts] @returns {string} */
   function prefsNavHtml(nav, opts) {
-    var o = opts || {};
+    var o = opts || /** @type {PrefsNavOptions} */ ({});
     var w = {};
     Object.keys(WORDS).forEach(function (k) { w[k] = o[k] != null ? o[k] : WORDS[k]; });
     var groups = (nav && nav.groups) || [];
@@ -61,12 +69,14 @@
       + '</div></nav>';
   }
 
+  /** @param {HTMLElement} el */
   function wire(el) {
     // A drill-down has no button: its links do it all.
-    var toggle = el && el.querySelector('.gi-prefs-nav-toggle');
+    var toggle = /** @type {HTMLElement} */ (el && el.querySelector('.gi-prefs-nav-toggle'));
     if (!toggle || el.getAttribute('data-gi-wired')) { return; }
     el.setAttribute('data-gi-wired', '1');
     var phone = window.matchMedia ? window.matchMedia(PHONE) : { matches: false };
+    /** @param {boolean} open */
     function set(open) {
       el.classList.toggle('gi-prefs-nav-open', open);
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -77,12 +87,14 @@
     });
     // A section of this page (a # link) closes the menu; another page replaces it anyway.
     el.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a[href]');
+      var t = /** @type {Element} */ (e.target);
+      var a = t.closest && t.closest('a[href]');
       if (a && phone.matches) { set(false); }
     });
   }
 
   // A page of the drill-down, drawn on a phone: its heading takes the focus.
+  /** @param {HTMLElement | null | undefined} heading */
   function focusHeading(heading) {
     if (!heading || !window.matchMedia || !window.matchMedia(PHONE).matches) { return; }
     if (!heading.hasAttribute('tabindex')) { heading.setAttribute('tabindex', '-1'); }

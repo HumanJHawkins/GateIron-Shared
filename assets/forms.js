@@ -5,18 +5,20 @@
 // words of the form's data-msg-email. A form marked data-busy shows the moment it is sent: its submit
 // button reads its data-busy-label (or the form's, or "Processing…") beside a spinner, and every
 // submit button is disabled so it is sent once. Load with defer.
-(function (root, api) {
+(function (/** @type {any} */ root, api) {
   if (typeof module === 'object' && module.exports) { module.exports = api; } else { root.GateIronForms = api; }
   if (typeof document !== 'undefined') { api.start(document); }
 })(typeof self !== 'undefined' ? self : this, (function () {
   'use strict';
 
   var EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+  /** @param {any} value @returns {boolean} */
   function validEmail(value) {
     var v = String(value == null ? '' : value);
     return v.length <= 254 && EMAIL_RE.test(v);
   }
 
+  /** Keeps a form's submit buttons off until it is valid, and flags a bad address under its field. @param {HTMLFormElement} form */
   function gate(form) {
     var buttons = form.querySelectorAll('button[type="submit"]');
     var emails = form.querySelectorAll('input[type="email"]');
@@ -56,6 +58,7 @@
 
   // After the page's own submit handlers: one that sent the form by script and called
   // preventDefault() shows its own progress, so nothing changes.
+  /** Marks a form busy while it sends; answers a function that puts it back. @param {HTMLFormElement} form @param {Function} [later] @returns {() => void} */
   function busy(form, later) {
     var wait = later || setTimeout;
     var held = [];
@@ -78,6 +81,7 @@
     };
   }
 
+  /** Gates and busies every marked form of `doc` once it has loaded. @param {Document} doc */
   function start(doc) {
     function init() {
       Array.prototype.forEach.call(doc.querySelectorAll('form[data-submit-gate]'), gate);

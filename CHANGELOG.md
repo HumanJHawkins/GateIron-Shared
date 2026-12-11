@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.39.1 — 2026-12-11
+
+- Types (GN-2658): JSDoc types on every export (`Tab` from `readTab`, the bar's, footer's and page's options,
+  settings rows and categories, the preferences client's answers), checked by `npm run check:types` (TypeScript
+  7.0.2, as GateIron.com) in the test workflow. No behavior changes.
+
 ## 0.39.0 — 2026-12-11
 
 - Preferences (GN-2741): `gateiron-shared/prefs`, a person's GateIron preferences for a site with no database.

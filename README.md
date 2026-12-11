@@ -839,6 +839,9 @@ absence of inline script.
 compile. `eslint` is a dev dependency for the lint's own tests; a site brings its own. The `module.exports` object is statically analysable, so ESM consumers
 get named imports.
 
+**Types are JSDoc.** `npm run check:types` runs tsc over every export (`tsconfig.json`), and
+`test/types.check.js` holds the mistakes it must catch.
+
 **GateIron builds its chrome by string substitution at serve time, with no
 request in scope.** The functions take plain data — never an Express `req`.
 

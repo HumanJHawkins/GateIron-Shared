@@ -1,6 +1,6 @@
 {
   "name": "gateiron-shared",
-  "version": "0.39.0",
+  "version": "0.39.1",
   "description": "GateIron's house style: palette, faces, top bar, footer and components, shared by every GateIron site.",
   "license": "MIT",
   "author": "GateIron, LLC",
@@ -39,7 +39,8 @@
     "NOTICE"
   ],
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "check:types": "tsc -p tsconfig.json"
   },
   "engines": {
     "node": ">=20"
@@ -57,8 +58,10 @@
     "@tiptap/pm": "3.31.4",
     "@tiptap/starter-kit": "3.31.4",
     "@tiptap/suggestion": "3.31.4",
+    "@types/node": "24.19.4",
     "eslint": "^10.11.0",
-    "marked": "17.0.6"
+    "marked": "17.0.6",
+    "typescript": "7.0.2"
   },
   "dependencies": {
     "esbuild": "0.28.2",
