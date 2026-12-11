@@ -527,6 +527,20 @@ Serve `prefsNav.js` and `prefsNav.css` and load the script with `defer`; it wire
 own screen) carries an arrow. Below 48rem the list folds behind a button naming the open item. The words
 `navLabel` and `menuLabel` (both Preferences) are options; `prefsNav.css` lists its custom properties.
 
+A page that has an address of its own for the list opens it on a phone as a phone's settings do, the list
+first and then each page:
+
+```js
+prefsNavHtml(nav, { list: 'prefs', current: 'prefs' });      // the list's own address: the list is the screen
+prefsNavHtml(nav, { list: 'prefs', current: 'prefs/ui' });   // any other page: "‹ Preferences" back to it
+```
+
+Below 48rem the list's address shows the list alone, in large rows, and hides the page's
+`[data-gi-prefs-page]`; every other page shows a back link (`backLabel`, Preferences) in place of the
+button and hides its `[data-gi-prefs-list]`, such as a search box kept with the list. No script is needed.
+`focusHeading(h1)`, called once a page is drawn, gives its heading the focus on a phone. Above 48rem
+nothing changes.
+
 ## Editor and Markdown
 
 One editor and one Markdown dialect for whatever a person writes on a site: `assets/editor.js` in the page,

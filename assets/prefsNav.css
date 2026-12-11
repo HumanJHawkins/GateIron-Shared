@@ -4,8 +4,12 @@
      --gi-prefs-nav-current-bg    the open item           default: --surface-2
      --gi-prefs-nav-current-text  its text                default: --text
      --gi-prefs-nav-rule          the phone menu's lines  default: --border-color
+     --gi-prefs-nav-back          the back link's text    default: --accent
 
-   Below 48rem the list folds behind a button naming the open item; without the script it stays open. */
+   Below 48rem the list folds behind a button naming the open item; without the script it stays open.
+   A drill-down (opts.list) needs no script: below 48rem the list's own address shows the list alone, with
+   large rows, and hides the page's [data-gi-prefs-page]; any other page shows only a back link to it, and
+   hides the page's [data-gi-prefs-list] (a search box beside the list, say). */
 
 .gi-prefs-nav { display: grid; gap: 1rem; }
 .gi-prefs-nav-toggle { display: none; }
@@ -42,4 +46,30 @@
   .gi-prefs-nav[data-gi-wired]:not(.gi-prefs-nav-open) .gi-prefs-nav-list { display: none; }
   .gi-prefs-nav-list { gap: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--gi-prefs-nav-rule, var(--border-color)); }
   .gi-prefs-nav a { padding: 0.6rem 0.75rem; }
+}
+
+/* The drill-down (opts.list). */
+.gi-prefs-nav .gi-prefs-nav-back { display: none; }
+@media (max-width: 48rem) {
+  .gi-prefs-nav .gi-prefs-nav-back {
+    display: inline-flex; align-items: center; justify-self: start; min-height: 2.75rem; padding: 0.5rem 0.5rem 0.5rem 0;
+    color: var(--gi-prefs-nav-back, var(--accent)); font-weight: 600; background: none;
+  }
+  .gi-prefs-nav .gi-prefs-nav-back:hover { background: none; text-decoration: underline; }
+  .gi-prefs-nav[data-gi-list]:not(.gi-prefs-nav-home) .gi-prefs-nav-list { display: none; }
+  .gi-prefs-nav-home .gi-prefs-nav-list { gap: 1.5rem; padding-bottom: 0; border-bottom: 0; }
+  .gi-prefs-nav-home .gi-prefs-nav-heading { padding: 0 1rem; }
+  .gi-prefs-nav-home .gi-prefs-nav-list > .gi-prefs-nav-group > ul {
+    gap: 0; border: 1px solid var(--gi-prefs-nav-rule, var(--border-color)); border-radius: var(--radius, 0.5rem);
+    background: var(--surface); overflow: hidden;
+  }
+  .gi-prefs-nav-home .gi-prefs-nav-list li + li { border-top: 1px solid var(--gi-prefs-nav-rule, var(--border-color)); }
+  .gi-prefs-nav-home .gi-prefs-nav-list a {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    min-height: 3rem; padding: 0.7rem 1rem; border-radius: 0; font-size: 1.05rem;
+  }
+  .gi-prefs-nav-home .gi-prefs-nav-list a::after { content: "\203A"; content: "\203A" / ""; color: var(--text-muted); font-size: 1.35rem; line-height: 1; }
+  .gi-prefs-nav-home .gi-prefs-nav-list a.gi-prefs-nav-external::after { content: "\2197"; font-size: 1rem; }
+  body:has(.gi-prefs-nav-home) [data-gi-prefs-page] { display: none; }
+  body:has(.gi-prefs-nav[data-gi-list]:not(.gi-prefs-nav-home)) [data-gi-prefs-list] { display: none; }
 }

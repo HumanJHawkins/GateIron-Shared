@@ -3,10 +3,13 @@
 // the answer of GateIron's GET api/prefs/nav or GET /prefs/v1/nav/user/:sub (require it on the server
 // as gateiron-shared/prefsNav, or serve it and call window.GateIronPrefsNav.prefsNavHtml); in a page
 // it wires every [data-gi-prefs-nav] on load (wire(el) for one added later). Below 48rem the list
-// folds behind a button naming the open item.
+// folds behind a button naming the open item. With opts.list, the address of the list itself, it is a
+// drill-down instead, as a phone's settings are: at that address the list is the whole screen, and every
+// other page has a back link to it in place of the button (prefsNav.css hides the site's
+// [data-gi-prefs-page] on the list and its [data-gi-prefs-list] on a page). Above 48rem nothing changes.
 //
 //   nav:  { groups: [{ id, label, items: [{ id, label, href, current?, external?, sections?: [{ id, label, href }] }] }] }
-//   opts: { current: an item's id or href (else each item's own current), navLabel, menuLabel }
+//   opts: { current: an item's id or href (else each item's own current), list, navLabel, menuLabel, backLabel }
 (function (root, api) {
   if (typeof module === 'object' && module.exports) { module.exports = api; } else { root.GateIronPrefsNav = api; }
   if (typeof document !== 'undefined' && typeof module === 'undefined') {
@@ -19,7 +22,7 @@
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
 
-  var WORDS = { navLabel: 'Preferences', menuLabel: 'Preferences' };
+  var WORDS = { navLabel: 'Preferences', menuLabel: 'Preferences', backLabel: 'Preferences' };
   var PHONE = '(max-width: 48rem)';
   var count = 0;
 
@@ -32,9 +35,14 @@
     var open = null;
     groups.forEach(function (g) { (g.items || []).forEach(function (i) { if (!open && isCurrent(i)) { open = i; } }); });
     var id = 'gi-prefs-nav-' + (++count);
-    return '<nav class="gi-prefs-nav" data-gi-prefs-nav aria-label="' + esc(w.navLabel) + '">'
-      + '<button type="button" class="gi-prefs-nav-toggle" aria-expanded="false" aria-controls="' + id + '">'
+    var list = o.list != null && o.list !== '';
+    // The list's own screen: its address is current, or nothing is.
+    var home = list && (o.current === o.list || (!open && o.current == null));
+    var top = !list ? '<button type="button" class="gi-prefs-nav-toggle" aria-expanded="false" aria-controls="' + id + '">'
       + '<span class="gi-prefs-nav-toggle-text">' + esc(open ? open.label : w.menuLabel) + '</span></button>'
+      : home ? '' : '<a class="gi-prefs-nav-back" href="' + esc(o.list) + '"><span aria-hidden="true">\u2039\u00a0</span>' + esc(w.backLabel) + '</a>';
+    return '<nav class="gi-prefs-nav' + (home ? ' gi-prefs-nav-home' : '') + '" data-gi-prefs-nav' + (list ? ' data-gi-list' : '')
+      + ' aria-label="' + esc(w.navLabel) + '">' + top
       + '<div class="gi-prefs-nav-list" id="' + id + '">'
       + groups.map(function (g, gi) {
         var hid = id + '-g' + gi;
@@ -54,9 +62,10 @@
   }
 
   function wire(el) {
-    if (!el || el.getAttribute('data-gi-wired')) { return; }
+    // A drill-down has no button: its links do it all.
+    var toggle = el && el.querySelector('.gi-prefs-nav-toggle');
+    if (!toggle || el.getAttribute('data-gi-wired')) { return; }
     el.setAttribute('data-gi-wired', '1');
-    var toggle = el.querySelector('.gi-prefs-nav-toggle');
     var phone = window.matchMedia ? window.matchMedia(PHONE) : { matches: false };
     function set(open) {
       el.classList.toggle('gi-prefs-nav-open', open);
@@ -73,5 +82,12 @@
     });
   }
 
-  return { prefsNavHtml: prefsNavHtml, wire: wire, esc: esc };
+  // A page of the drill-down, drawn on a phone: its heading takes the focus.
+  function focusHeading(heading) {
+    if (!heading || !window.matchMedia || !window.matchMedia(PHONE).matches) { return; }
+    if (!heading.hasAttribute('tabindex')) { heading.setAttribute('tabindex', '-1'); }
+    heading.focus();
+  }
+
+  return { prefsNavHtml: prefsNavHtml, wire: wire, focusHeading: focusHeading, esc: esc, PHONE: PHONE };
 })());
