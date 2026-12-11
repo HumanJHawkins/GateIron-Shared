@@ -23,7 +23,7 @@
 .gi-settings-search input { width: 100%; min-height: 2.5rem; }
 .gi-settings-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
 .gi-settings-nav a {
-  display: block; min-height: 24px; padding: 0.45rem 0.75rem; border-radius: var(--radius, 0.5rem);
+  display: block; min-height: var(--gi-target-min, 24px); padding: 0.45rem 0.75rem; border-radius: var(--radius, 0.5rem);
   color: var(--text); text-decoration: none;
 }
 .gi-settings-nav a:hover { background: var(--surface-2); }
@@ -45,7 +45,7 @@
   grid-template-areas: "text control" "state state";
   gap: 0.25rem 1.5rem;
   align-items: center;
-  padding: 0.9rem 0;
+  padding: var(--gi-row-pad-y, 0.9rem) 0;
   border-bottom: 1px solid var(--gi-settings-rule, var(--border-color));
 }
 .gi-settings-text { grid-area: text; min-width: 0; }
@@ -62,9 +62,9 @@
 .gi-settings-hit { background: var(--gi-settings-hit-bg, var(--warn-bg)); color: inherit; border-radius: 2px; }
 
 .gi-settings-control input[type="checkbox"], .gi-settings-control input[type="radio"] { width: 24px; height: 24px; margin: 0; }
-.gi-settings-control select, .gi-settings-control input[type="number"] { min-height: 2.25rem; max-width: 100%; }
+.gi-settings-control select, .gi-settings-control input[type="number"] { min-height: max(2.25rem, var(--gi-target-min, 24px)); max-width: 100%; }
 .gi-settings-choices { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem 1rem; }
-.gi-settings-choice { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 24px; }
+.gi-settings-choice { display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--gi-target-min, 24px); }
 .gi-settings-range { display: inline-flex; align-items: center; gap: 0.6rem; }
 .gi-settings-range input[type="range"] { width: min(14rem, 60vw); min-height: 24px; margin: 0; }
 .gi-settings-range-value { min-width: 2.5ch; text-align: end; font-variant-numeric: tabular-nums; }

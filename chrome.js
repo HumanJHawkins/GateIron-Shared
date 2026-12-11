@@ -14,7 +14,10 @@ const { esc, initials, accountHtml } = require('./assets/account.js');
  *   signedIn?: boolean, stateLabel?: string, remove?: { label?: string, button?: string, form?: MenuItem['form'] } }} OtherAccount */
 /** The signed-in person's chip.
  * @typedef {{ name?: string, email?: string, role?: string, avatarSrc?: string, accent?: boolean, menuLabel?: string, under13?: boolean,
- *   accounts?: OtherAccount[], moreLabel?: string, add?: { href: string, label?: string }, menu?: MenuItem[] }} Account */
+ *   accounts?: OtherAccount[], moreLabel?: string, add?: { href: string, label?: string }, menu?: MenuItem[], density?: true | DensityControl }} Account */
+/** The account menu's Density buttons. @typedef {{ saveUrl?: string, labels?: { touch?: string, mouse?: string },
+ *   choices?: { cozy?: string, medium?: string, compact?: string }, failed?: string }} DensityControl */
+/** @typedef {'cozy' | 'medium' | 'compact'} Density */
 /** @typedef {{ account?: Account | null, signIn?: { href: string, label?: string } | null, accountSlot?: boolean }} AccountOptions */
 /** @typedef {{ href: string, label: string, current?: boolean, external?: boolean, title?: string }} NavItem */
 /**
@@ -28,7 +31,8 @@ const { esc, initials, accountHtml } = require('./assets/account.js');
  */
 /**
  * @typedef {TopBarOptions & { title?: string, bodyHtml?: string, headHtml?: string, lang?: string, density?: 'compact', bodyClass?: string,
- *   theme?: boolean | 'system' | 'light' | 'dark', reduceMotion?: 'reduce' | 'full' | 'system', skipLabel?: string, footer?: FooterOptions }} PageOptions
+ *   theme?: boolean | 'system' | 'light' | 'dark', reduceMotion?: 'reduce' | 'full' | 'system', densityTouch?: Density, densityMouse?: Density,
+ *   skipLabel?: string, footer?: FooterOptions }} PageOptions
  */
 
 // Consumers serve the files from their own path and stamp their own cache
@@ -162,6 +166,18 @@ const THEMES = ['system', 'light', 'dark'];
 /** @type {Record<string, string>} */
 const MOTION = { reduce: 'on', full: 'off' };
 
+const DENSITIES = ['cozy', 'medium', 'compact'];
+/**
+ * The person's ui.densityTouch and ui.densityMouse as <html>'s data-gi-density-touch and -mouse, which density.js
+ * reads; a value missing or unknown is left off, so its pointer's default applies.
+ * @param {{ densityTouch?: string, densityMouse?: string }} [o] @returns {string}
+ */
+function densityAttrs(o) {
+  const v = o || {};
+  return (DENSITIES.includes(v.densityTouch) ? ' data-gi-density-touch="' + v.densityTouch + '"' : '')
+    + (DENSITIES.includes(v.densityMouse) ? ' data-gi-density-mouse="' + v.densityMouse + '"' : '');
+}
+
 /** A whole document. Sites with their own shell use skipLink, topBar and siteFooter. @param {PageOptions} [opts] @returns {string} */
 function page(opts) {
   const o = opts || /** @type {PageOptions} */ ({});
@@ -178,12 +194,13 @@ function page(opts) {
   // The person's ui.reduceMotion: reduce or full; system (or none) leaves it to the device.
   const motion = MOTION[o.reduceMotion] || '';
   return '<!doctype html>\n<html lang="' + esc(o.lang || 'en') + '"' + (stored ? ' data-gi-theme="' + stored + '"' : '')
-    + (motion ? ' data-reduce-motion="' + motion + '"' : '') + '>\n<head>\n'
+    + (motion ? ' data-reduce-motion="' + motion + '"' : '') + densityAttrs(o) + '>\n<head>\n'
     + '<meta charset="utf-8">\n'
     + '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     + '<title>' + esc(o.title) + '</title>\n'
     + '<link rel="stylesheet" href="' + esc(assetUrl(o.assets, 'brand.css')) + '">\n'
     + (themed ? '<script src="' + esc(assetUrl(o.assets, 'theme.js')) + '"></script>\n' : '')
+    + '<script src="' + esc(assetUrl(o.assets, 'density.js')) + '"></script>\n'
     + '<script src="' + esc(assetUrl(o.assets, 'menu.js')) + '" defer></script>\n'
     + (o.headHtml || '')
     + '</head>\n<body' + (classes ? ' class="' + esc(classes) + '"' : '') + '>\n'
@@ -209,4 +226,5 @@ module.exports = {
   topBar,
   siteFooter,
   page,
+  densityAttrs,
 };

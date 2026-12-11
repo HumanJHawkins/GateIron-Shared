@@ -358,9 +358,10 @@ reading; the links are yours to pass.
 ### `page(opts)`
 
 A whole document, for sites without their own shell: `title`, `bodyHtml`, `headHtml` (after the
-stylesheet, so the site's own CSS wins), `lang` (default `en`), `density: 'compact'`, `bodyClass`,
-`theme` (Theme, below), `skipLabel`, `footer` (`siteFooter`'s options), plus everything `topBar` takes.
-It writes the charset and viewport, links `brand.css` and `menu.js`, puts the skip link first and
+stylesheet, so the site's own CSS wins), `lang` (default `en`), `density: 'compact'` (the bar at its
+minimum), `bodyClass`, `theme` (Theme, below), `reduceMotion`, `densityTouch` and `densityMouse` (Layout and
+Density), `skipLabel`, `footer` (`siteFooter`'s options), plus everything `topBar` takes.
+It writes the charset and viewport, links `brand.css`, `density.js` and `menu.js`, puts the skip link first and
 the body in `<main id="main" tabindex="-1">`.
 
 It asks of the site: serve `assets/` at `assets.base`; a policy allowing `style-src 'self'`,
@@ -622,7 +623,8 @@ The footer's ground is dark in both schemes, and its gate is the light one.
 
 ## Layout and Density
 
-The company standard for every GateIron site: width by the window, density by the pointer.
+The company standard for every GateIron site: width by the window, density by the person and their
+pointer. Every site supports it; the checklist at the end is what a site's pages are reviewed against.
 
 ### Width by window
 
@@ -641,20 +643,150 @@ does so because of what it holds, not by default.
   date, time, number, select, or an input given a `size`, as a code is) is as wide as what it holds.
   A phone keeps one column.
 - A dialog or a settings page is as wide as its content needs.
+- A breakpoint is the window's width (`min-width` in rem) or, for a component placed in different
+  columns, its container's (`container-type: inline-size` and `@container`). Never the screen's size,
+  which a browser cannot know (a CSS inch is always 96px).
 
-### Density by pointer
+### The Density setting
 
-Controls are drawn at one of two densities, chosen by the pointer, never by the window: Cozy, for
-touch, and Compact, for a mouse (SAP Fiori's Cozy and Compact). Compact applies where the primary
-pointer is fine and hovers and no pointer is coarse (`(pointer: fine) and (hover: hover)`, not
-`(any-pointer: coarse)`); a touchscreen laptop, a tablet with a mouse, or a browser that reports no
-pointer stays Cozy. Compact fields are about 1.9 times the text's height, a label sits 0.5rem below
-the field above it, and table rows and buttons are tighter.
+Density is a person's GateIron preference, one value per account across every GateIron site, kept
+separately for each kind of pointer so a change on a phone never changes the desktop:
 
-The sizes are tokens on `:root` in `chrome.css`, which `brand.css`'s fields, labels, table cells and
-buttons read: `--gi-field-pad-y`, `--gi-field-pad-x`, `--gi-field-line`, `--gi-label-space`,
-`--gi-label-gap`, `--gi-cell-pad-y`, `--gi-cell-pad-x`, `--gi-btn-pad-y`, `--gi-btn-pad-x`. A site's
-own control that should follow the density reads them too.
+| Key | Label | Default |
+|---|---|---|
+| `ui.densityTouch` | Density on Touch Screens | `cozy` |
+| `ui.densityMouse` | Density with a Mouse | `compact` |
+
+Each is `cozy`, `medium` or `compact` (Cozy, Medium, Compact), scope `person`, no per-site value.
+GateIron.com holds them (Preferences > You, and the account menu); a site reads them with the
+person's other preferences (`prefs.get(sub)` in `gateiron-shared/prefs` or `sync`: `values['ui.densityTouch'].value`)
+and writes them with `prefs.set(sub, { set: { 'ui.densityMouse': 'medium' } })`, never with `here`.
+Signed out there is no value and no control, and nothing is stored in the browser: each pointer's
+default applies.
+
+The pointer is a mouse where the primary pointer is fine and hovers and no pointer is coarse
+(`(pointer: fine) and (hover: hover)`, not `(any-pointer: coarse)`); everything else, a touchscreen
+laptop and a tablet with a mouse included, is touch (SAP Fiori: touch is Cozy, mouse Compact). The
+browser decides it, never the server.
+
+### Reading it on a page
+
+The server writes the person's two values on `<html>`; `assets/density.js`, loaded in `<head>`
+without `defer`, picks the one for the pointer in use before the first paint, writes it as
+`data-gi-density`, and follows the device when its pointer changes.
+
+```html
+<html lang="en" data-gi-density-touch="cozy" data-gi-density-mouse="medium">
+<script src="/brand/density.js?v=0.40.0"></script>
+<!-- density.js adds data-gi-density="medium" data-gi-pointer="mouse" -->
+```
+
+- `page({ densityTouch, densityMouse })` writes both and loads the script. A site with its own shell
+  writes `densityAttrs({ densityTouch, densityMouse })` (`require('gateiron-shared')`) into its
+  `<html>` tag and loads `density.js` itself. Leave a value off for a signed-out page.
+- A page drawn before the person is known (a cached page filled by `/api/me`) calls
+  `GateIronDensity.use({ touch, mouse })` once it knows them.
+- `GateIronDensity.get()` is the density shown, `pointer()` is `touch` or `mouse`, and
+  `set(value, pointer)` changes it live (a site's own Preferences page calls it after a save).
+- Without the script, `chrome.css` falls back to Compact for a mouse and Cozy otherwise.
+
+### The account menu's control
+
+`topBar({ account: { density: { saveUrl } } })` (or `fillAccount`) puts Cozy, Medium and Compact,
+under the label for the pointer in use, above the site's own menu items. A press changes the page at
+once and sends `PATCH <saveUrl>` with `{ "ns": "ui", "set": { "ui.densityMouse": "medium" } }`
+(same-origin, JSON); the site's handler passes `set` to `prefs.set` for the signed-in person and
+answers 2xx. A failed save puts the page back and shows "Saving your density failed." Every press
+also fires `gi-density` on `document` (`detail: { pointer, key, value }`) for a site that saves it
+another way and passes no `saveUrl`. `density: true` shows the control with no save. Show it only to a
+signed-in person.
+
+### The tokens
+
+`chrome.css` sets these on `:root` for each density; `brand.css`'s rules read them, and a site's own
+control or layout that should follow the density reads them too.
+
+| Token | Cozy | Medium | Compact | Used for |
+|---|---|---|---|---|
+| `--gi-field-pad-y` / `-x` | 0.55rem / 0.7rem | 0.375rem / 0.6rem | 0.2rem / 0.5rem | an input's, select's or textarea's padding |
+| `--gi-field-line` | 1.55 | 1.45 | 1.35 | a field's line height (about 44, 37 and 30px tall) |
+| `--gi-label-space` | 1.1rem | 0.8rem | 0.5rem | above a label, from the field before it |
+| `--gi-label-gap` | 0.3rem | 0.22rem | 0.15rem | between a label and its field |
+| `--gi-cell-pad-y` / `-x` | 0.55rem / 0.7rem | 0.42rem / 0.65rem | 0.3rem / 0.6rem | a table cell |
+| `--gi-btn-pad-y` / `-x` | 0.55em / 1.2em | 0.45em / 1.1em | 0.35em / 1em | a button |
+| `--gi-row-pad-y` | 0.9rem | 0.65rem | 0.4rem | a list's or settings page's row |
+| `--gi-card-pad` | 1.1rem 1.2rem | 0.9rem 1rem | 0.7rem 0.85rem | a `.card` or `.gi-record` |
+| `--gi-page-pad-top` | 2rem | 1.6rem | 1.25rem | above `main`'s content |
+| `--gi-pair-min` | 14rem | 12rem | 10rem | the least width of a field in a `.field-pair` |
+| `--gi-target-min` | 24px; 44px wherever any pointer is coarse | | | a target's least height, at every density |
+
+A site that changes one sets it under `:root[data-gi-density="..."]`, so the other densities keep theirs.
+
+### Layout by density
+
+Density changes layout, not only spacing. Each pattern below keys on `:root[data-gi-density]`; a
+site's own follows the same shape.
+
+- **A record's second line** (`.gi-sub`): an address under a name, a date under a title. Under it at
+  Cozy, beside it at Medium and Compact, so a row is one line and a screen holds more rows.
+
+  ```html
+  <td>Ada Lovelace <span class="gi-sub">ada@example.com</span></td>
+  ```
+- **Fields that are one thing** (`.field-pair`) share a line from `--gi-pair-min` each, so Compact
+  puts three or four on a line where Cozy puts two.
+- **Table rows** take `--gi-cell-pad-*`; a row's own actions (`.row-actions`) sit in its last cell,
+  never revealed by hover alone, and at Compact stay on the row's line. One or two actions show as
+  buttons in the row; more go in a menu (IBM Carbon).
+- **A list of records** (`ul.gi-records` of `li.gi-record`): a card each at Cozy, ruled rows at Medium
+  and Compact.
+- **A list and its detail** (`.gi-split` holding `.gi-split-list` then `.gi-split-detail`): the detail
+  opens under the list at Cozy and on a narrow window, beside it from a 64rem window at Medium and
+  Compact and from 80rem at Cozy, so picking a row never hides the list.
+
+  ```html
+  <div class="gi-split"><section class="gi-split-list">...</section><aside class="gi-split-detail">...</aside></div>
+  ```
+- **Settings rows** (gateiron-shared `settings`) take `--gi-row-pad-y`: label beside control wider than
+  48rem, label over control narrower.
+- **Your own**: with a container query where the component sits in different columns.
+
+  ```css
+  .orders { container-type: inline-size; }
+  @container (min-width: 50rem) {
+    :root[data-gi-density="compact"] .order { display: grid; grid-template-columns: 1fr 8rem 8rem auto; }
+  }
+  ```
+
+Labels stay above their fields at every density on a form a person fills in; beside the field only on a
+settings row, which sets one value.
+
+### What never changes
+
+- Text size. Body text is 16px at every density, and an input's text never drops below 16px (iOS
+  Safari zooms the page on focusing smaller text). Density moves space, never type.
+- The target floor: 24 by 24 CSS px for anything clickable (WCAG 2.2, 2.5.8), and 44px wherever any
+  pointer is coarse (WCAG 2.5.5; Apple's 44pt), whatever the person chose. `--gi-target-min` holds it
+  for every `.btn` outside the bar, `main`'s bare buttons, every field and the account menu's items; a site's own control reads it too.
+  On a touch screen Compact tightens the space between controls, not the controls.
+- Anything shown on hover also shows on focus, and is always shown on a touch screen.
+- A dialog, a picker or a menu that pops up keeps its own size (Angular Material).
+- One density per page: never a Compact table inside a Cozy page.
+
+### Checklist for a site's pages
+
+1. Signed in, the page's `<html>` carries `data-gi-density-touch` and `data-gi-density-mouse` from
+   the person's preferences, and loads `density.js` in `<head>`; signed out it carries neither.
+2. The account menu shows the Density control (`account.density` with a `saveUrl`), and a press
+   saves through `prefs.set`. A change on a phone (touch) leaves the mouse value alone.
+3. The site's Preferences page, if it has its own, follows a change at once (`GateIronDensity.set`).
+4. Every hard-coded padding, gap or row height on a form, table, list or toolbar reads a token above.
+5. At Compact on a 1440px window, the page's main list or table shows a row per line, with its second
+   line beside (`.gi-sub`) and its actions in the row.
+6. At Cozy on a 390px window under touch, every button, field and menu item is at least 44px tall.
+7. No text changes size between densities; no input's text is under 16px.
+8. Nothing needs hover to be found.
+9. Screenshot each main page at 1440 and 390 wide at Cozy and at Compact, and compare.
 
 ## Bar and footer sizes
 
@@ -847,7 +979,7 @@ request in scope.** The functions take plain data — never an Express `req`.
 
 **GateIron's CSP sets `script-src-attr 'none'` and forbids inline `<script>`.**
 Nothing here emits either. The account menu is a `<details>` element.
-`menu.js`, `account.js` and `contact.js` are files served beside the stylesheets, so a site's
+`menu.js`, `account.js`, `density.js` and `contact.js` are files served beside the stylesheets, so a site's
 policy needs `script-src 'self'`; with `default-src 'none'` and no `script-src`
 they are blocked silently and the menu stays open on an outside click.
 
