@@ -671,7 +671,7 @@ without `defer`, picks the one for the pointer in use before the first paint, wr
 
 ```html
 <html lang="en" data-gi-density-touch="cozy" data-gi-density-mouse="medium">
-<script src="/brand/density.js?v=0.40.0"></script>
+<script src="/brand/density.js?v=0.40.1"></script>
 <!-- density.js adds data-gi-density="medium" data-gi-pointer="mouse" -->
 ```
 
