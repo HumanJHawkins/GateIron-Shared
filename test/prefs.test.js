@@ -94,6 +94,19 @@ test('prefsNavHtml: groups, the current item with its sections, external items, 
   assert.ok(prefsNavHtml({ groups: [] }, { menuLabel: 'Menu' }).includes('>Menu</span>'), 'nothing open: the menu word');
 });
 
+test('prefsNavHtml with a list address: the list screen, and a back link in place of the button on every other page', () => {
+  const nav = { groups: [{ id: 'you', label: 'You', items: [{ id: 'account', label: 'Account', href: 'profile' }, { id: 'ui', label: 'Display', href: 'prefs/ui' }] }] };
+  const home = prefsNavHtml(nav, { list: 'prefs', current: 'prefs' });
+  assert.ok(home.startsWith('<nav class="gi-prefs-nav gi-prefs-nav-home" data-gi-prefs-nav data-gi-list aria-label="Preferences">'));
+  assert.ok(!home.includes('gi-prefs-nav-toggle') && !home.includes('gi-prefs-nav-back') && !home.includes('aria-current'));
+  assert.ok(prefsNavHtml(nav, { list: 'prefs' }).includes('gi-prefs-nav-home'), 'nothing current: the list screen');
+  const page = prefsNavHtml(nav, { list: 'prefs?as=1&x=2', current: 'prefs/ui', backLabel: 'Settings' });
+  assert.ok(page.startsWith('<nav class="gi-prefs-nav" data-gi-prefs-nav data-gi-list aria-label="Preferences"><a class="gi-prefs-nav-back" href="prefs?as=1&amp;x=2"><span aria-hidden="true">‹ </span>Settings</a>'));
+  assert.ok(!page.includes('gi-prefs-nav-toggle') && page.includes('data-gi-item="ui" aria-current="page"'));
+  assert.ok(prefsNavHtml(nav, { list: 'prefs', current: 'prefs/org/x/units' }).includes('gi-prefs-nav-back'), 'a page not in the list still goes back to it');
+  assert.ok(prefsNavHtml(nav, { list: 'prefs', current: 'ui' }).includes('>Preferences</a>'), 'the back link is named as the list');
+});
+
 test('page(): reduceMotion reduce and full mark the root; system marks nothing', () => {
   assert.ok(page({ title: 't', reduceMotion: 'reduce' }).includes('<html lang="en" data-reduce-motion="on">'));
   assert.ok(page({ title: 't', reduceMotion: 'full', theme: 'dark' }).includes('<html lang="en" data-gi-theme="dark" data-reduce-motion="off">'));

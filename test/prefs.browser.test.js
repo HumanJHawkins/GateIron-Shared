@@ -1,6 +1,6 @@
 'use strict';
 // The Preferences page's parts in headless Firefox: a list's saves with what the site made of them,
-// a mode change, a # naming a row, and prefsNav folding into a menu on a phone. Skipped without Firefox.
+// a mode change, a # naming a row, and prefsNav folding into a menu or drilling down on a phone. Skipped without Firefox.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -19,7 +19,12 @@ const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 <link rel="stylesheet" href="/chrome.css"><link rel="stylesheet" href="/settings.css"><link rel="stylesheet" href="/prefsNav.css">
 <script src="/settings.js" defer></script><script src="/prefsNav.js" defer></script><script src="/page.js" defer></script></head>
 <body><main id="main">${prefsNavHtml(NAV)}${settingsHtml({ layout: 'list', categories: fromPrefs(ANSWER, { org: true }) })}</main></body></html>`;
-const PAGE_JS = `window.answer = true; window.update = null; window.told = [];
+// The drill-down: /list is the list's own address, /ui a page of it.
+const DRILL = (current) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>d</title>
+<link rel="stylesheet" href="/chrome.css"><link rel="stylesheet" href="/prefsNav.css"><script src="/prefsNav.js" defer></script></head>
+<body><main id="main"><div class="side"><input type="search" id="q" data-gi-prefs-list>${prefsNavHtml(NAV, { list: '/list', current })}</div>
+<div id="page" data-gi-prefs-page><h1>Display</h1><p>Rows</p></div></main></body></html>`;
+const PAGE_JS =`window.answer = true; window.update = null; window.told = [];
 document.addEventListener('gi-settings-change', function (e) {
   window.told.push({ id: e.detail.id, value: e.detail.value, reset: e.detail.reset, mode: e.detail.mode });
   e.detail.done(window.answer, window.update);
@@ -31,7 +36,7 @@ const server = http.createServer((req, res) => {
   if (files[url.pathname]) { res.writeHead(200, { 'content-type': files[url.pathname][0] }); res.end(ASSET(files[url.pathname][1])); return; }
   if (url.pathname === '/page.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(PAGE_JS); return; }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-  res.end(PAGE);
+  res.end(url.pathname === '/list' ? DRILL('/list') : url.pathname === '/ui' ? DRILL('ui') : PAGE);
 });
 
 let ff;
@@ -108,5 +113,38 @@ test('prefsNav: a list on a wide screen; on a phone a button naming the open ite
   assert.equal(await tab.eval(`document.documentElement.scrollWidth <= 390`), true, 'nothing runs off the edge');
   await tab.eval(`document.querySelector('.gi-prefs-nav a').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   assert.equal(await visible(tab, '.gi-prefs-nav-list'), false);
+  await tab.close();
+});
+
+test('prefsNav with a list address: on a phone the list alone, then each page with a back link; on a wide screen as before', async (t) => {
+  if (!ff) { return t.skip('no Firefox'); }
+  const tab = await ff.tab();
+  await ff.send('browsingContext.setViewport', { context: tab.context, viewport: { width: 390, height: 844 } });
+  await tab.go(base + '/list');
+  assert.equal(await visible(tab, '.gi-prefs-nav-list'), true, 'the list is the screen');
+  assert.equal(await visible(tab, '#page'), false, 'no page beneath it');
+  assert.equal(await visible(tab, '#q'), true, 'its search box with it');
+  assert.equal(await visible(tab, '.gi-prefs-nav-back'), false);
+  assert.equal(await tab.eval(`document.querySelector('.gi-prefs-nav-list a').getBoundingClientRect().height >= 44`), true, 'rows a thumb can hit');
+  assert.equal(await tab.eval(`document.documentElement.scrollWidth <= 390`), true, 'nothing runs off the edge');
+  await tab.go(base + '/ui');
+  assert.equal(await visible(tab, '.gi-prefs-nav-back'), true, 'a page: the back link');
+  assert.equal(await tab.eval(`document.querySelector('.gi-prefs-nav-back').getAttribute('href')`), '/list');
+  assert.equal(await visible(tab, '.gi-prefs-nav-list'), false);
+  assert.equal(await visible(tab, '#q'), false, 'the search box stays with the list');
+  assert.equal(await visible(tab, '#page'), true);
+  await tab.eval(`GateIronPrefsNav.focusHeading(document.querySelector('#page h1'))`);
+  assert.equal(await tab.eval(`document.activeElement.tagName + document.activeElement.getAttribute('tabindex')`), 'H1-1', 'the heading takes the focus');
+  await tab.eval(`document.querySelector('.gi-prefs-nav-back').click()`);
+  await settle(300);
+  assert.equal(await tab.eval(`location.pathname`), '/list', 'the back link is a real link');
+  await ff.send('browsingContext.setViewport', { context: tab.context, viewport: { width: 1200, height: 800 } });
+  await tab.go(base + '/ui');
+  assert.equal(await visible(tab, '.gi-prefs-nav-back'), false);
+  assert.equal(await visible(tab, '.gi-prefs-nav-list'), true);
+  assert.equal(await visible(tab, '#q'), true);
+  assert.equal(await visible(tab, '#page'), true);
+  await tab.eval(`(document.activeElement.blur(), GateIronPrefsNav.focusHeading(document.querySelector('#page h1')))`);
+  assert.notEqual(await tab.eval(`document.activeElement.tagName`), 'H1', 'a wide screen keeps its focus');
   await tab.close();
 });
