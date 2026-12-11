@@ -3,6 +3,13 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.38.0 — 2026-12-10
+
+- Confirmation dialog (GN-2715): `assets/confirm.js` and `confirm.css`. `GateIronConfirm({ title, action, cancel, text })`
+  opens a native `<dialog>` naming the thing with its action as the button, and answers a Promise of `true` for the
+  action, `false` for Cancel, Escape or a click outside. It opens on Cancel and puts the focus back where it was.
+  README, Confirmation dialog.
+
 ## 0.37.0 — 2026-12-10
 
 - prefsNav: a phone drill-down. `prefsNavHtml(nav, { list })` names the list's own address; on a phone that address
