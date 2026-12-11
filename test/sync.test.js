@@ -371,3 +371,18 @@ test('prefs: a person joining an organization has their cached values fetched ag
   await sync.poll();
   assert.ok(gi.asked.some((a) => a.startsWith('GET /prefs/v1/subjects/user/' + p1)), 'fetched again: ' + gi.asked.join(', '));
 });
+
+test("prefs: an organization's default or lock moves the epoch, and a cached copy is revalidated at its next read", { skip }, async () => {
+  const sync = make();
+  await sync.poll();
+  await sync.prefs.get(p1);
+  gi.asked.length = 0;
+  assert.equal((await sync.prefs.get(p1)).version != null, true);
+  assert.equal(gi.asked.length, 0, 'fresh');
+  gi.events.push({ seq: ++gi.seq, at: new Date().toISOString(), topic: 'pref', op: 'upsert', id: A + ':' + NS + '.mail.digest', rootId: A, userId: null, ns: NS, payload: {} });
+  await sync.poll();
+  assert.ok(Number((await one("SELECT value FROM gi_sync_state WHERE key = 'epoch'")).value) > 0);
+  gi.asked.length = 0;
+  await sync.prefs.get(p1);
+  assert.deepEqual(gi.asked.filter((a) => a.startsWith('GET /prefs/v1/subjects')), ['GET /prefs/v1/subjects/user/' + p1 + '?ns=' + NS]);
+});

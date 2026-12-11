@@ -742,6 +742,37 @@ res.redirect(safeReturnTo(req.query.returnTo));
 
 In a page, serve `assets/returnTo.js` and call `GateIronReturnTo.safeReturnTo(value)`.
 
+## Preferences
+
+`gateiron-shared/prefs` reads and changes a person's GateIron preferences for a site, caches the answers and keeps
+answering from the cache while GateIron is unreachable. It needs no database: give it a key-value store to keep the
+cache across restarts, or none to keep it in memory. Node's built-ins only. A site that keeps GateIron's
+organizations too uses `sync`, whose `prefs` are these.
+
+```js
+const { createPrefs } = require('gateiron-shared/prefs');
+const p = createPrefs({ gateiron: 'https://GateIron.com', clientId, clientSecret, ns: 'nhs', store });
+p.start();                                           // reads the change feed now and every 60 s
+app.post('/gateiron/changed', p.pingHandler);        // <site api>/changed: GateIron's ping, answered 204
+const prefs = await p.prefs.get(sub, { org });       // { version, ns, values: { key: { value, source, lockedBy } } }
+await p.prefs.set(sub, { set: { 'nhs.sound': false }, reset: ['ui.theme'] }, { org });
+await p.stop();
+```
+
+- `store` is `{ get(key), set(key, value) }`, both async; values are JSON and `get` answers `null` for a key never
+  set. One two-column table (a text key, a JSON value) holds it. Without a store, the cache starts empty at each
+  restart, so GateIron unreachable right after one answers everyone the registry's defaults.
+- `get` answers from the cache while the entry is under 10 minutes old and nothing has changed it, else asks
+  GateIron with `If-None-Match`. GateIron unreachable, the cached answer serves; a person never cached gets the
+  registry's defaults for `ui` and the site's keys. A person GateIron will not answer for (404, 403) gets the
+  defaults and loses the cached entry.
+- `set` writes through with `If-Match` and answers the person's new values. It throws when GateIron is unreachable,
+  or with `.status` and `.body` (`{ error, key }`): 412 the cached version is stale (the next `get` fetches it
+  again), 409 enforced, 403 a key or choice the person is too young for, 400 refused.
+- The feed marks a person's entries stale when their preferences or memberships change, and each poll refreshes up
+  to 50 of them; an organization's default or lock makes every entry check again at its next read. `poll()` reads
+  the feed at once. `opts.fetch`, `opts.pollMs` and `opts.log` replace the defaults.
+
 ## The site's copy of organizations and preferences
 
 `gateiron-shared/sync` keeps GateIron's organizations, members, product roles, classes and enrollments for the
@@ -777,12 +808,7 @@ await sync.stop();
 - Events are applied in seq order, the cursor saved in the same transaction. A first start or a `410` takes every
   linked organization's snapshot and reads on. A newly linked organization is snapshotted, kept as awaiting with
   the cursor until its snapshot is applied and retried at the start of each poll; an ended link drops its rows. `reconcile()` matches every linked organization to its snapshot and drops the rest.
-- `prefs.get` answers from the cache until a `pref` event marks it stale (or after 10 minutes), then asks GateIron
-  with `If-None-Match`; GateIron unreachable, the cache answers, and a person never seen gets the registry's
-  defaults. A person GateIron refuses (403, 404) gets the defaults and loses the cached entry. Each poll refreshes
-  up to 50 stale entries, dropping one GateIron refuses with a 4xx, and stops early only when GateIron is
-  unreachable, answers 401 or 429. `prefs.set` writes through with `If-Match` and throws
-  with `.status` (412 stale, 409 enforced) or when GateIron is unreachable.
+- `prefs` is `gateiron-shared/prefs` (Preferences, above) with its cache in `gi_pref_cache` and `gi_sync_state`.
 - `poll()`, `reconcile()` and `resync()` run a step at once. `opts.fetch`, `opts.pollMs` and `opts.log` replace
   the defaults.
 - Its test needs a Postgres server it may create a database on: `GI_SYNC_TEST_URL`, else the local devstack's.
@@ -853,7 +879,8 @@ forms, tables, badges, notices, dialogs, the editor and its Markdown, and the
 helpers those need. And what
 the bar's account menu stands on, which every site must do alike: one account
 per tab (`tabs`, both halves) and its lint (`eslint`). And the site's copy of
-GateIron's organizations and preferences (`sync`), which every site keeps alike.
+GateIron's organizations and preferences (`sync`, and `prefs` for a site that keeps only
+preferences), which every site keeps alike.
 
 Not here:
 
