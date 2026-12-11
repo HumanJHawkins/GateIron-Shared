@@ -26,7 +26,7 @@
     title: 'Preferences',
     searchLabel: 'Search preferences',
     navLabel: 'Categories',
-    emptyText: 'No preferences match',
+    emptyText: 'No preferences match.',
     resetLabel: 'Reset',
     modifiedLabel: 'Modified',
     savedText: 'Saved',
