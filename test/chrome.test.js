@@ -140,7 +140,7 @@ test('the fonts carry their licences', () => {
 });
 
 test('no stylesheet fetches from a third party', () => {
-  for (const file of ['brand.css', 'chrome.css', 'contact.css', 'settings.css']) {
+  for (const file of ['brand.css', 'chrome.css', 'contact.css', 'settings.css', 'confirm.css']) {
     const css = fs.readFileSync(path.resolve(__dirname, '..', 'assets', file), 'utf8');
     const urls = [...css.matchAll(/(?:url\(|@import\s+)\s*['"]?([^'")\s]+)/g)].map((m) => m[1]);
     for (const u of urls) {

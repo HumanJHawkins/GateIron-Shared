@@ -1,0 +1,26 @@
+/* THE CONFIRMATION DIALOG (confirm.js), over chrome.css or brand.css. Reskinned through these, GateIron's values the
+   defaults:
+   --gi-confirm-width   the most it is wide
+   --gi-confirm-bg      its background
+   --gi-confirm-scrim   what covers the page beneath */
+.gi-confirm {
+  --gi-confirm-width: 28rem;
+  --gi-confirm-bg: var(--surface);
+  --gi-confirm-scrim: rgba(0, 0, 0, 0.45);
+  width: min(var(--gi-confirm-width), calc(100vw - 2rem));
+  max-width: none;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--gi-confirm-bg);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.gi-confirm::backdrop { background: var(--gi-confirm-scrim); }
+.gi-confirm-box { padding: 1.25rem 1.35rem 1.15rem; }
+.gi-confirm-title { margin: 0; font-size: 1.15rem; line-height: 1.35; overflow-wrap: anywhere; }
+.gi-confirm-text { margin: 0.6rem 0 0; overflow-wrap: anywhere; }
+.gi-confirm-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.15rem; }
+.gi-confirm-actions .btn { margin: 0; }
+/* A phone: the two buttons share the row. */
+@media (max-width: 30rem) { .gi-confirm-actions .btn { flex: 1 1 0; } }
