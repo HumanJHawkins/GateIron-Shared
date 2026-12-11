@@ -734,14 +734,17 @@ await sync.stop();
   `client.query` the same.
 - Tables: `gi_org`, `gi_org_domain` (verified domains only), `gi_membership`, `gi_member_role` (this product's
   roles), `gi_class`, `gi_enrollment`, each with `root_id`, the payload's fields in snake_case and `synced_at`;
-  `gi_pref_cache`; `gi_sync_state` (the cursor, the registry, the last reconciliation). A site's own tables point
+  `gi_pref_cache`; `gi_sync_state` (the cursor, the roots awaiting a snapshot, the registry, the last
+  reconciliation). A site's own tables point
   at `gi_org.id` without a foreign key: the copy deletes what GateIron deleted.
 - Events are applied in seq order, the cursor saved in the same transaction. A first start or a `410` takes every
-  linked organization's snapshot and reads on. A newly linked organization is snapshotted; an ended link drops its
-  rows. `reconcile()` matches every linked organization to its snapshot and drops the rest.
+  linked organization's snapshot and reads on. A newly linked organization is snapshotted, kept as awaiting with
+  the cursor until its snapshot is applied and retried at the start of each poll; an ended link drops its rows. `reconcile()` matches every linked organization to its snapshot and drops the rest.
 - `prefs.get` answers from the cache until a `pref` event marks it stale (or after 10 minutes), then asks GateIron
   with `If-None-Match`; GateIron unreachable, the cache answers, and a person never seen gets the registry's
-  defaults. Each poll refreshes up to 50 stale entries. `prefs.set` writes through with `If-Match` and throws
+  defaults. A person GateIron refuses (403, 404) gets the defaults and loses the cached entry. Each poll refreshes
+  up to 50 stale entries, dropping one GateIron refuses with a 4xx, and stops early only when GateIron is
+  unreachable, answers 401 or 429. `prefs.set` writes through with `If-Match` and throws
   with `.status` (412 stale, 409 enforced) or when GateIron is unreachable.
 - `poll()`, `reconcile()` and `resync()` run a step at once. `opts.fetch`, `opts.pollMs` and `opts.log` replace
   the defaults.
