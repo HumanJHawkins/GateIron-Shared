@@ -200,9 +200,17 @@ function createSync(opts) {
     const cursor = next != null ? Number(next) : low != null ? low : 0;
     await tx(async (c) => {
       await q(c, 'UPDATE gi_pref_cache SET stale = true');
+      await setState(c, 'awaiting', []);
       await setState(c, 'cursor', cursor);
     });
     return cursor;
+  }
+
+  // A root newly linked waits in gi_sync_state 'awaiting', saved with the cursor that passed its link, until its
+  // snapshot is applied; each poll starts by taking the snapshots still owed.
+  async function snapshotAwaited(rootId) {
+    await applySnapshot(rootId);
+    await tx(async (c) => { await setState(c, 'awaiting', ((await getState(c, 'awaiting')) || []).filter((r) => r !== rootId)); });
   }
 
   // POLL: pages of events applied in order until the feed is read. One runs at a time; a ping during one runs
@@ -211,6 +219,7 @@ function createSync(opts) {
   async function readFeed() {
     let cursor = await getState(db, 'cursor');
     if (cursor == null) { cursor = await resync(null); }
+    for (const root of (await getState(db, 'awaiting')) || []) { await snapshotAwaited(root); }
     for (let guard = 0; guard < 10000; guard++) {
       const r = await call('GET', '/api/v1/changes?after=' + Number(cursor) + '&limit=' + pageSize);
       if (r.status === 410) { cursor = await resync(r.body && r.body.next); continue; }
@@ -220,9 +229,10 @@ function createSync(opts) {
       const linked = [];
       await tx(async (c) => {
         for (const ev of events) { const root = await apply(c, ev); if (root) { linked.push(root); } }
+        if (linked.length) { await setState(c, 'awaiting', [...new Set([...((await getState(c, 'awaiting')) || []), ...linked])]); }
         await setState(c, 'cursor', next);
       });
-      for (const root of linked) { await applySnapshot(root); }
+      for (const root of new Set(linked)) { await snapshotAwaited(root); }
       cursor = next;
       if (events.length < pageSize) { break; }
     }
@@ -296,7 +306,8 @@ function createSync(opts) {
   const store = (sub, org, etag, body) => q(db, `INSERT INTO gi_pref_cache (sub, org_id, etag, body, stale, fetched_at) VALUES ($1, $2, $3, $4, false, now())
     ON CONFLICT (sub, org_id) DO UPDATE SET etag = EXCLUDED.etag, body = EXCLUDED.body, stale = false, fetched_at = now()`, [sub, org, etag, JSON.stringify(body)]);
 
-  // Asks GateIron, revalidating the cached copy. Answers the body, or null for a person GateIron will not answer for.
+  // Asks GateIron, revalidating the cached copy. Answers the body, or null for a person GateIron will not answer for
+  // (404 or 403), whose cached copy goes.
   async function fetchPrefs(sub, org, row) {
     const r = await call('GET', subjectPath(sub, org), { headers: row && row.etag ? { 'if-none-match': row.etag } : {}, timeout: PREFS_TIMEOUT_MS });
     if (r.status === 304 && row) {
@@ -307,7 +318,10 @@ function createSync(opts) {
       await store(sub, org, r.etag || (r.body.version != null ? String(r.body.version) : null), r.body);
       return r.body;
     }
-    if (r.status === 404) { return null; }
+    if (r.status === 404 || r.status === 403) {
+      await q(db, 'DELETE FROM gi_pref_cache WHERE sub = $1 AND org_id = $2', [sub, org]);
+      return null;
+    }
     throw fail('prefs', r);
   }
 
@@ -341,13 +355,16 @@ function createSync(opts) {
     },
   };
 
-  // A poll refreshes cached preferences the feed marked stale, a bounded number each time.
+  // A poll refreshes cached preferences the feed marked stale, a bounded number each time. An entry GateIron refuses
+  // goes; one it fails on stays stale. GateIron unreachable, refusing the site's credentials (401) or asking it to slow
+  // down (429) ends the round.
   async function refreshStale() {
     const rows = await q(db, 'SELECT sub, org_id AS org, etag, body FROM gi_pref_cache WHERE stale ORDER BY fetched_at LIMIT ' + REFRESH_PER_POLL);
     for (const row of rows) {
-      try {
-        if ((await fetchPrefs(row.sub, row.org, row)) === null) { await q(db, 'DELETE FROM gi_pref_cache WHERE sub = $1 AND org_id = $2', [row.sub, row.org]); }
-      } catch (e) { return; }
+      try { await fetchPrefs(row.sub, row.org, row); } catch (e) {
+        if (e.status == null || e.status === 401 || e.status === 429) { return; }
+        if (e.status >= 400 && e.status < 500) { await q(db, 'DELETE FROM gi_pref_cache WHERE sub = $1 AND org_id = $2', [row.sub, row.org]); }
+      }
     }
   }
 
