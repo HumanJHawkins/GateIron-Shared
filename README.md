@@ -671,8 +671,8 @@ without `defer`, picks the one for the pointer in use before the first paint, wr
 
 ```html
 <html lang="en" data-gi-density-touch="cozy" data-gi-density-mouse="medium">
-<script src="/brand/density.js?v=0.42.0"></script>
-<!-- density.js adds data-gi-density="medium" data-gi-pointer="mouse" -->
+<script src="/brand/density.js?v=0.43.0"></script>
+<!-- density.js adds data-gi-density="medium" data-gi-layout="rows" data-gi-pointer="mouse" -->
 ```
 
 - `page({ densityTouch, densityMouse })` writes both and loads the script. A site with its own shell
@@ -713,13 +713,21 @@ control or layout that should follow the density reads them too.
 | `--gi-page-pad-top` | 2rem | 1.6rem | 1.25rem | above `main`'s content |
 | `--gi-pair-min` | 14rem | 12rem | 10rem | the least width of a field in a `.field-pair` |
 | `--gi-target-min` | 24px; 44px wherever any pointer is coarse | | | a target's least height, at every density |
+| `--gi-control-h` | 0 | 0 | 0 | a button's or field's least height above `--gi-target-min`; `--gi-control-min` is the larger of the two |
+| `--gi-control-text` | 1rem | 1rem | 1rem | a field's text; a button's is 0.95 of it, a label's 0.93, `.btn-small`'s 0.85 |
+| `--gi-line` | 1.55 | 1.55 | 1.55 | body text's line height |
+| `--gi-gap` | 0.5rem | 0.5rem | 0.5rem | between controls on a row (`.row-actions`) |
+| `--gi-btn-radius` / `--gi-field-radius` | pill / `--radius` | | | a button's and a one-line field's corners |
+| `--gi-column` | `--shell` | | | `main`'s widest |
 
 A site that changes one sets it under `:root[data-gi-density="..."]`, so the other densities keep theirs.
 
 ### Layout by density
 
-Density changes layout, not only spacing. Each pattern below keys on `:root[data-gi-density]`; a
-site's own follows the same shape.
+Density changes layout, not only spacing. density.js names the layout for the density on
+`<html data-gi-layout>`: `cards` at Cozy, `rows` at Medium, `tight` at Compact (and the lab's steps:
+`tight` at 1 and 2, `rows` at 3, `cards` from 4). Each pattern below keys on it; a site's own follows
+the same shape.
 
 - **A record's second line** (`.gi-sub`): an address under a name, a date under a title. Under it at
   Cozy, beside it at Medium and Compact, so a row is one line and a screen holds more rows.
@@ -748,17 +756,39 @@ site's own follows the same shape.
   ```css
   .orders { container-type: inline-size; }
   @container (min-width: 50rem) {
-    :root[data-gi-density="compact"] .order { display: grid; grid-template-columns: 1fr 8rem 8rem auto; }
+    :root[data-gi-layout="tight"] .order { display: grid; grid-template-columns: 1fr 8rem 8rem auto; }
   }
   ```
 
 Labels stay above their fields at every density on a form a person fills in; beside the field only on a
 settings row, which sets one value.
 
+### The Density Lab
+
+Seven steps from far too tight (`lab1`) to far too loose (`lab7`), for choosing where Compact,
+Medium and Cozy sit. `GateIronDensity.lab('lab3')` shows a step in this browser alone, on every page
+and in place of the person's density, until `lab(null)`; it is kept in `localStorage` under
+`gi-density-lab`, and `lab()` answers the step shown. A site gives it to its admins only.
+
+| Step | Control | Control text | Line | Gap | Corners (button, field, card) | Column |
+|---|---|---|---|---|---|---|
+| 1 | 24px | 0.75rem | 1.25 | 0.2rem | 3px, 2px, 2px | `--shell` |
+| 2 | 30px | 0.85rem | 1.35 | 0.35rem | 6px, 4px, 5px | `--shell` |
+| 3 | 36px | 0.94rem | 1.45 | 0.5rem | 10px, 6px, 8px | `--shell` |
+| 4 | 44px | 1rem | 1.55 | 0.75rem | 16px, 10px, 10px | 90rem |
+| 5 | 50px | 1.08rem | 1.65 | 1rem | pill, 16px, 14px | 70rem |
+| 6 | 56px | 1.16rem | 1.75 | 1.3rem | pill, pill, 18px | 54rem |
+| 7 | 64px | 1.25rem | 1.85 | 1.7rem | pill, pill, 24px | 40rem |
+
+Every other token in the table above moves with them (`chrome.css`). Compact is nearest step 2,
+Medium step 3 and Cozy step 4. The lab moves control text; on a coarse pointer a field's text stays
+16px or more.
+
 ### What never changes
 
-- Text size. Body text is 16px at every density, and an input's text never drops below 16px (iOS
-  Safari zooms the page on focusing smaller text). Density moves space, never type.
+- Text size. Body text is 16px at every density, and an input's text never drops below 16px on a
+  touch screen (iOS Safari zooms the page on focusing smaller text). Compact, Medium and Cozy move
+  space, never type; the lab's steps move control text too.
 - The target floor: 24 by 24 CSS px for anything clickable (WCAG 2.2, 2.5.8), and 44px wherever any
   pointer is coarse (WCAG 2.5.5; Apple's 44pt), whatever the person chose. `--gi-target-min` holds it
   for every `.btn` outside the bar, `main`'s bare buttons, every field and the account menu's items; a site's own control reads it too.

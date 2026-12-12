@@ -206,7 +206,17 @@
    Cozy, Medium or Compact (README, Layout and Density): density.js puts the one that applies on
    <html data-gi-density>, from the person's value for the pointer in use (data-gi-density-touch, -mouse) or that
    pointer's default. Without the script, Compact where the only pointer is fine and hovers (a mouse or trackpad, no
-   touchscreen) and Cozy elsewhere, as SAP Fiori's Cozy and Compact. Text never changes size with the density. */
+   touchscreen) and Cozy elsewhere, as SAP Fiori's Cozy and Compact. Text never changes size with the density;
+   the lab's steps below move control text too. */
+:root {
+  --gi-control-h: 0px;           /* a button's or field's least height, above --gi-target-min */
+  --gi-control-text: 1rem;       /* a field's text; a button's is 0.95 of it, a label's 0.93 */
+  --gi-line: 1.55;               /* body text's line height */
+  --gi-gap: 0.5rem;              /* between controls on a row */
+  --gi-btn-radius: var(--radius-pill);
+  --gi-field-radius: var(--radius);
+  --gi-column: var(--shell);     /* main's widest */
+}
 :root, :root[data-gi-density="cozy"] {
   --gi-field-pad-y: 0.55rem;     /* an input's, select's or textarea's padding */
   --gi-field-pad-x: 0.7rem;
@@ -273,9 +283,63 @@
   }
 }
 
+/* THE DENSITY LAB (README, The Density Lab): seven steps from far too tight (lab1) to far too loose (lab7), for an
+   admin to pick where Compact, Medium and Cozy sit. density.js puts one on <html data-gi-density> in the browser that
+   chose it (GateIronDensity.lab). Compact is near lab2, Medium lab3, Cozy lab4. */
+:root[data-gi-density="lab1"] {
+  --gi-control-h: 24px; --gi-control-text: 0.75rem; --gi-line: 1.25; --gi-gap: 0.2rem;
+  --gi-field-pad-y: 0.05rem; --gi-field-pad-x: 0.3rem; --gi-field-line: 1.2; --gi-label-space: 0.3rem; --gi-label-gap: 0.05rem;
+  --gi-cell-pad-y: 0.1rem; --gi-cell-pad-x: 0.35rem; --gi-btn-pad-y: 0.1em; --gi-btn-pad-x: 0.55em; --gi-row-pad-y: 0.15rem;
+  --gi-card-pad: 0.35rem 0.45rem; --gi-page-pad-top: 0.5rem; --gi-pair-min: 7rem;
+  --radius: 2px; --gi-btn-radius: 3px; --gi-field-radius: 2px; --gi-column: var(--shell);
+}
+:root[data-gi-density="lab2"] {
+  --gi-control-h: 30px; --gi-control-text: 0.85rem; --gi-line: 1.35; --gi-gap: 0.35rem;
+  --gi-field-pad-y: 0.15rem; --gi-field-pad-x: 0.45rem; --gi-field-line: 1.3; --gi-label-space: 0.55rem; --gi-label-gap: 0.15rem;
+  --gi-cell-pad-y: 0.3rem; --gi-cell-pad-x: 0.55rem; --gi-btn-pad-y: 0.3em; --gi-btn-pad-x: 0.8em; --gi-row-pad-y: 0.4rem;
+  --gi-card-pad: 0.7rem 0.85rem; --gi-page-pad-top: 1.25rem; --gi-pair-min: 10rem;
+  --radius: 5px; --gi-btn-radius: 6px; --gi-field-radius: 4px; --gi-column: var(--shell);
+}
+:root[data-gi-density="lab3"] {
+  --gi-control-h: 36px; --gi-control-text: 0.94rem; --gi-line: 1.45; --gi-gap: 0.5rem;
+  --gi-field-pad-y: 0.3rem; --gi-field-pad-x: 0.6rem; --gi-field-line: 1.4; --gi-label-space: 0.8rem; --gi-label-gap: 0.22rem;
+  --gi-cell-pad-y: 0.42rem; --gi-cell-pad-x: 0.65rem; --gi-btn-pad-y: 0.35em; --gi-btn-pad-x: 1em; --gi-row-pad-y: 0.65rem;
+  --gi-card-pad: 0.9rem 1rem; --gi-page-pad-top: 1.6rem; --gi-pair-min: 12rem;
+  --radius: 8px; --gi-btn-radius: 10px; --gi-field-radius: 6px; --gi-column: var(--shell);
+}
+:root[data-gi-density="lab4"] {
+  --gi-control-h: 44px; --gi-control-text: 1rem; --gi-line: 1.55; --gi-gap: 0.75rem;
+  --gi-field-pad-y: 0.5rem; --gi-field-pad-x: 0.75rem; --gi-field-line: 1.5; --gi-label-space: 1.1rem; --gi-label-gap: 0.3rem;
+  --gi-cell-pad-y: 0.6rem; --gi-cell-pad-x: 0.75rem; --gi-btn-pad-y: 0.5em; --gi-btn-pad-x: 1.25em; --gi-row-pad-y: 0.9rem;
+  --gi-card-pad: 1.1rem 1.2rem; --gi-page-pad-top: 2rem; --gi-pair-min: 14rem;
+  --radius: 10px; --gi-btn-radius: 16px; --gi-field-radius: 10px; --gi-column: 90rem;
+}
+:root[data-gi-density="lab5"] {
+  --gi-control-h: 50px; --gi-control-text: 1.08rem; --gi-line: 1.65; --gi-gap: 1rem;
+  --gi-field-pad-y: 0.6rem; --gi-field-pad-x: 0.95rem; --gi-field-line: 1.55; --gi-label-space: 1.45rem; --gi-label-gap: 0.4rem;
+  --gi-cell-pad-y: 0.8rem; --gi-cell-pad-x: 0.95rem; --gi-btn-pad-y: 0.5em; --gi-btn-pad-x: 1.5em; --gi-row-pad-y: 1.2rem;
+  --gi-card-pad: 1.4rem 1.6rem; --gi-page-pad-top: 2.6rem; --gi-pair-min: 16rem;
+  --radius: 14px; --gi-btn-radius: var(--radius-pill); --gi-field-radius: 16px; --gi-column: 70rem;
+}
+:root[data-gi-density="lab6"] {
+  --gi-control-h: 56px; --gi-control-text: 1.16rem; --gi-line: 1.75; --gi-gap: 1.3rem;
+  --gi-field-pad-y: 0.7rem; --gi-field-pad-x: 1.2rem; --gi-field-line: 1.6; --gi-label-space: 1.85rem; --gi-label-gap: 0.5rem;
+  --gi-cell-pad-y: 1rem; --gi-cell-pad-x: 1.2rem; --gi-btn-pad-y: 0.55em; --gi-btn-pad-x: 1.8em; --gi-row-pad-y: 1.55rem;
+  --gi-card-pad: 1.8rem 2rem; --gi-page-pad-top: 3.2rem; --gi-pair-min: 18rem;
+  --radius: 18px; --gi-btn-radius: var(--radius-pill); --gi-field-radius: var(--radius-pill); --gi-column: 54rem;
+}
+:root[data-gi-density="lab7"] {
+  --gi-control-h: 64px; --gi-control-text: 1.25rem; --gi-line: 1.85; --gi-gap: 1.7rem;
+  --gi-field-pad-y: 0.85rem; --gi-field-pad-x: 1.5rem; --gi-field-line: 1.65; --gi-label-space: 2.4rem; --gi-label-gap: 0.6rem;
+  --gi-cell-pad-y: 1.3rem; --gi-cell-pad-x: 1.5rem; --gi-btn-pad-y: 0.6em; --gi-btn-pad-x: 2.2em; --gi-row-pad-y: 2rem;
+  --gi-card-pad: 2.3rem 2.6rem; --gi-page-pad-top: 4rem; --gi-pair-min: 20rem;
+  --radius: 24px; --gi-btn-radius: var(--radius-pill); --gi-field-radius: var(--radius-pill); --gi-column: 40rem;
+}
+
 /* A target's least height: 24px (WCAG 2.5.8), and 44px wherever any pointer is coarse (WCAG 2.5.5, Apple's 44pt),
-   at every density. Buttons (the bar's keep to the bar), fields and the account menu's items hold to it. */
-:root { --gi-target-min: 24px; }
+   at every density. Buttons (the bar's keep to the bar), fields and the account menu's items hold to it;
+   --gi-control-min is a button's or field's, the larger of it and --gi-control-h. */
+:root { --gi-target-min: 24px; --gi-control-min: max(var(--gi-target-min), var(--gi-control-h)); }
 @media (any-pointer: coarse) { :root { --gi-target-min: 44px; } }
 
 /* A game page pins the bar at its minimum (page({ density: 'compact' })); a classroom page, the
@@ -542,10 +606,10 @@
   gap: 0.5em;
   font: inherit;
   font-weight: 600;
-  font-size: 0.95rem;
-  min-height: var(--gi-target-min);
+  font-size: calc(var(--gi-control-text) * 0.95);
+  min-height: var(--gi-control-min);
   padding: var(--gi-btn-pad-y) var(--gi-btn-pad-x);
-  border-radius: var(--radius-pill);
+  border-radius: var(--gi-btn-radius);
   border: 1.5px solid transparent;
   text-decoration: none;
   cursor: pointer;
@@ -569,7 +633,7 @@
 .btn-quiet { background: none; border-color: transparent; color: var(--text-muted); padding: 0.4em 0.6em; }
 .btn-quiet:hover { color: var(--text); background: var(--surface-2); }
 
-.btn-small { font-size: 0.85rem; padding: 0.3em 0.8em; }
+.btn-small { font-size: calc(var(--gi-control-text) * 0.85); padding: calc(var(--gi-btn-pad-y) * 0.6) calc(var(--gi-btn-pad-x) * 0.7); min-height: max(var(--gi-target-min), calc(var(--gi-control-h) * 0.85)); }
 
 /* A button in the bar keeps to the bar's height. */
 .gi-bar .btn { padding-block: 0.15em; min-height: calc(var(--gi-bar-size) * 0.62); }
