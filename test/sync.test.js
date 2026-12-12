@@ -178,8 +178,8 @@ test('applies the feed in order from its cursor, paging, a delete after its crea
   gi.put('membership', A, { orgId: unit, userId: p2, role: 'member', status: 'active', source: 'invite' });
   gi.put('member_role', A, { orgId: A, userId: p1, ns: NS, roleKey: 'staff' });
   gi.put('member_role', A, { orgId: A, userId: p1, ns: 'other', roleKey: 'boss' });
-  gi.put('role_grant', A, { orgId: A, userId: p1, ns: 'gi', role: 'teacher', startsOn: '2026-09-01', endsOn: '2027-06-30', grantedBy: p2, grantedAt: new Date().toISOString() });
-  gi.put('role_grant', A, { orgId: unit, userId: p2, ns: 'gi', role: 'student', startsOn: '2026-09-01', endsOn: null });
+  gi.put('role_grant', A, { orgId: A, userId: p1, ns: 'gi', role: 'teacher', grantedBy: p2, grantedAt: new Date().toISOString() });
+  gi.put('role_grant', A, { orgId: unit, userId: p2, ns: 'gi', role: 'student' });
   gi.del('role_grant', A, { orgId: unit, userId: p2, ns: 'gi', role: 'student' });
   gi.put('class', A, { id: C, orgId: unit, title: 'Robotics', code: 'ROB1', status: 'active', externalRefs: { nue: '9' }, version: 1 });
   gi.put('enrollment', A, { classId: C, userId: p2, role: 'student', isPrimary: false });
@@ -198,8 +198,9 @@ test('applies the feed in order from its cursor, paging, a delete after its crea
   assert.equal(await count('gi_membership', 'user_id = $1', [p3]), 0);
   assert.equal(await count('gi_member_role'), 1, "another product's role is not kept");
   assert.equal((await one('SELECT role_key FROM gi_member_role WHERE user_id = $1', [p1])).role_key, 'staff');
-  const g = await one("SELECT role, to_char(ends_on, 'YYYY-MM-DD') AS ends FROM gi_role_grant WHERE user_id = $1", [p1]);
-  assert.deepEqual([g.role, g.ends], ['teacher', '2027-06-30'], 'a role grant is kept with its end');
+  const g = await one('SELECT role, granted_by FROM gi_role_grant WHERE user_id = $1', [p1]);
+  assert.deepEqual([g.role, g.granted_by], ['teacher', p2], 'a role grant is kept with who granted it');
+  assert.equal(await count('information_schema.columns', "table_name = 'gi_role_grant' AND column_name IN ('starts_on', 'ends_on')"), 0, 'and no dates');
   assert.equal(await count('gi_role_grant'), 1, 'a removed grant is gone');
   assert.deepEqual((await one('SELECT external_refs FROM gi_class WHERE id = $1', [C])).external_refs, { nue: '9' });
   assert.equal((await one('SELECT role FROM gi_enrollment WHERE class_id = $1', [C])).role, 'student');
