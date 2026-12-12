@@ -23,6 +23,9 @@ const TABLES = {
     cols: { org_id: 'uuid', user_id: 'uuid', role: 'text', status: 'text', source: 'text', create_date: 'timestamptz', update_date: 'timestamptz' } },
   member_role: { table: 'gi_member_role', key: ['org_id', 'user_id', 'ns'],
     cols: { org_id: 'uuid', user_id: 'uuid', ns: 'text', role_key: 'text' } },
+  // A person's roles on a node, only those this site's manifest reads (ns 'gi' for GateIron's own).
+  role_grant: { table: 'gi_role_grant', key: ['org_id', 'user_id', 'ns', 'role'],
+    cols: { org_id: 'uuid', user_id: 'uuid', ns: 'text', role: 'text', starts_on: 'date', ends_on: 'date', granted_by: 'uuid', granted_at: 'timestamptz' } },
   class: { table: 'gi_class', key: ['id'],
     cols: { id: 'uuid', org_id: 'uuid', title: 'text', code: 'text', label: 'text', status: 'text', external_refs: 'jsonb', version: 'bigint',
       create_date: 'timestamptz', update_date: 'timestamptz' } },
@@ -30,8 +33,8 @@ const TABLES = {
     cols: { class_id: 'uuid', user_id: 'uuid', role: 'text', is_primary: 'boolean', begin_date: 'date', end_date: 'date', create_date: 'timestamptz' } },
 };
 // The snapshot's list for each topic (GET /api/v1/orgs/:rootId).
-const SNAPSHOT = { org: 'orgs', org_domain: 'domains', membership: 'memberships', member_role: 'memberRoles', class: 'classes', enrollment: 'enrollments' };
-const INDEXED = { gi_membership: 'user_id', gi_enrollment: 'user_id', gi_member_role: 'user_id' };
+const SNAPSHOT = { org: 'orgs', org_domain: 'domains', membership: 'memberships', member_role: 'memberRoles', role_grant: 'roleGrants', class: 'classes', enrollment: 'enrollments' };
+const INDEXED = { gi_membership: 'user_id', gi_enrollment: 'user_id', gi_member_role: 'user_id', gi_role_grant: 'user_id' };
 
 const camel = (s) => s.replace(/_([a-z])/g, (m, c) => c.toUpperCase());
 const rowsOf = (r) => (Array.isArray(r) ? r : (r && r.rows) || []);

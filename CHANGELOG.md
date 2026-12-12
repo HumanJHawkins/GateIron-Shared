@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.41.0 — 2026-12-11
+
+- `sync` keeps `gi_role_grant`: a person's roles on a node from the `role_grant` topic and the snapshot's `roleGrants`
+  (GateIron.com GN-2799), only those the site's manifest reads; `ns` is `gi` for GateIron's own roles.
+
 ## 0.40.1 — 2026-12-11
 
 - `possessive(name)` (`gateiron-shared/possessive`, `/brand/possessive.js` as `GateIronPossessive`): ’s, an apostrophe alone
