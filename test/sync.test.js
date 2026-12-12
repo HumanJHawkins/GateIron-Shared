@@ -50,10 +50,10 @@ function fakeGateIron(ns) {
   const emit = (e) => { st.events.push(Object.assign({ seq: ++st.seq, at: new Date().toISOString(), userId: null, ns: null }, e)); };
   const LISTS = {
     org: ['orgs', (p) => p.id], org_domain: ['domains', (p) => p.domain], membership: ['memberships', (p) => p.orgId + ':' + p.userId],
-    member_role: ['memberRoles', (p) => p.orgId + ':' + p.userId + ':' + p.ns], class: ['classes', (p) => p.id], enrollment: ['enrollments', (p) => p.classId + ':' + p.userId],
+    member_role: ['memberRoles', (p) => p.orgId + ':' + p.userId + ':' + p.ns], role_grant: ['roleGrants', (p) => p.orgId + ':' + p.userId + ':' + p.ns + '.' + p.role], class: ['classes', (p) => p.id], enrollment: ['enrollments', (p) => p.classId + ':' + p.userId],
   };
   st.link = (rootId, name) => {
-    st.roots.set(rootId, { orgs: new Map(), domains: new Map(), memberships: new Map(), memberRoles: new Map(), classes: new Map(), enrollments: new Map() });
+    st.roots.set(rootId, { orgs: new Map(), domains: new Map(), memberships: new Map(), memberRoles: new Map(), roleGrants: new Map(), classes: new Map(), enrollments: new Map() });
     emit({ topic: 'org_product', op: 'upsert', id: rootId + ':' + ns, rootId, ns, payload: { rootId, ns, status: 'active' } });
     st.put('org', rootId, { id: rootId, parentId: null, rootId, kind: 'org', name, status: 'active', version: 1 });
   };
@@ -167,7 +167,7 @@ test('migrate makes the copy tables, and again changes nothing', { skip }, async
   await sync.migrate();
   await sync.migrate();
   const t = (await pool.query("SELECT table_name FROM information_schema.tables WHERE table_name LIKE 'gi\\_%' ORDER BY 1")).rows.map((r) => r.table_name);
-  assert.deepEqual(t, ['gi_class', 'gi_enrollment', 'gi_member_role', 'gi_membership', 'gi_org', 'gi_org_domain', 'gi_pref_cache', 'gi_sync_state']);
+  assert.deepEqual(t, ['gi_class', 'gi_enrollment', 'gi_member_role', 'gi_membership', 'gi_org', 'gi_org_domain', 'gi_pref_cache', 'gi_role_grant', 'gi_sync_state']);
 });
 
 test('applies the feed in order from its cursor, paging, a delete after its create', { skip }, async () => {
@@ -178,6 +178,9 @@ test('applies the feed in order from its cursor, paging, a delete after its crea
   gi.put('membership', A, { orgId: unit, userId: p2, role: 'member', status: 'active', source: 'invite' });
   gi.put('member_role', A, { orgId: A, userId: p1, ns: NS, roleKey: 'staff' });
   gi.put('member_role', A, { orgId: A, userId: p1, ns: 'other', roleKey: 'boss' });
+  gi.put('role_grant', A, { orgId: A, userId: p1, ns: 'gi', role: 'teacher', startsOn: '2026-09-01', endsOn: '2027-06-30', grantedBy: p2, grantedAt: new Date().toISOString() });
+  gi.put('role_grant', A, { orgId: unit, userId: p2, ns: 'gi', role: 'student', startsOn: '2026-09-01', endsOn: null });
+  gi.del('role_grant', A, { orgId: unit, userId: p2, ns: 'gi', role: 'student' });
   gi.put('class', A, { id: C, orgId: unit, title: 'Robotics', code: 'ROB1', status: 'active', externalRefs: { nue: '9' }, version: 1 });
   gi.put('enrollment', A, { classId: C, userId: p2, role: 'student', isPrimary: false });
   gi.put('org_domain', A, { rootId: A, domain: 'hoodriver.example', status: 'verified', verifiedAt: new Date().toISOString() });
@@ -195,6 +198,9 @@ test('applies the feed in order from its cursor, paging, a delete after its crea
   assert.equal(await count('gi_membership', 'user_id = $1', [p3]), 0);
   assert.equal(await count('gi_member_role'), 1, "another product's role is not kept");
   assert.equal((await one('SELECT role_key FROM gi_member_role WHERE user_id = $1', [p1])).role_key, 'staff');
+  const g = await one("SELECT role, to_char(ends_on, 'YYYY-MM-DD') AS ends FROM gi_role_grant WHERE user_id = $1", [p1]);
+  assert.deepEqual([g.role, g.ends], ['teacher', '2027-06-30'], 'a role grant is kept with its end');
+  assert.equal(await count('gi_role_grant'), 1, 'a removed grant is gone');
   assert.deepEqual((await one('SELECT external_refs FROM gi_class WHERE id = $1', [C])).external_refs, { nue: '9' });
   assert.equal((await one('SELECT role FROM gi_enrollment WHERE class_id = $1', [C])).role, 'student');
   assert.deepEqual((await pool.query('SELECT domain FROM gi_org_domain')).rows.map((r) => r.domain), ['hoodriver.example'], 'only verified domains');
