@@ -25,7 +25,7 @@ const TABLES = {
     cols: { org_id: 'uuid', user_id: 'uuid', ns: 'text', role_key: 'text' } },
   // A person's roles on a node, only those this site's manifest reads (ns 'gi' for GateIron's own).
   role_grant: { table: 'gi_role_grant', key: ['org_id', 'user_id', 'ns', 'role'],
-    cols: { org_id: 'uuid', user_id: 'uuid', ns: 'text', role: 'text', starts_on: 'date', ends_on: 'date', granted_by: 'uuid', granted_at: 'timestamptz' } },
+    cols: { org_id: 'uuid', user_id: 'uuid', ns: 'text', role: 'text', granted_by: 'uuid', granted_at: 'timestamptz' } },
   class: { table: 'gi_class', key: ['id'],
     cols: { id: 'uuid', org_id: 'uuid', title: 'text', code: 'text', label: 'text', status: 'text', external_refs: 'jsonb', version: 'bigint',
       create_date: 'timestamptz', update_date: 'timestamptz' } },
@@ -48,6 +48,8 @@ function ddl() {
     out.push('CREATE INDEX IF NOT EXISTS ' + table + '_root ON ' + table + ' (root_id)');
     if (INDEXED[table]) { out.push('CREATE INDEX IF NOT EXISTS ' + table + '_' + INDEXED[table] + ' ON ' + table + ' (' + INDEXED[table] + ')'); }
   }
+  // A grant holds until it is removed (GateIron.com GN-2805): the dates 0.41.0 kept go.
+  out.push('ALTER TABLE gi_role_grant DROP COLUMN IF EXISTS starts_on, DROP COLUMN IF EXISTS ends_on');
   // org_id '' is the person's values with no organization named.
   out.push(`CREATE TABLE IF NOT EXISTS gi_pref_cache (
   sub        uuid NOT NULL,

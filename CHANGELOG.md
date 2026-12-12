@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.42.0 — 2026-12-11
+
+- `sync`'s `gi_role_grant` keeps no `starts_on` or `ends_on`, and drops them from a table 0.41.0 made: a role holds
+  until it is removed (GateIron.com GN-2805).
+
 ## 0.41.0 — 2026-12-11
 
 - `sync` keeps `gi_role_grant`: a person's roles on a node from the `role_grant` topic and the snapshot's `roleGrants`
