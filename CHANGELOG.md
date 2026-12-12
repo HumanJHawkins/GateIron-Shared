@@ -3,6 +3,20 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.43.0 — 2026-12-11
+
+- The Density Lab (GateIron.com GN-2806): `data-gi-density="lab1"` to `"lab7"`, far too tight to far too loose, set in one
+  browser by `GateIronDensity.lab(step)` (kept in `localStorage` as `gi-density-lab`) in place of the person's density.
+  Each step moves control height (24px to 64px), control text (0.75rem to 1.25rem), line height, padding, gaps, corners
+  (toward pill) and `main`'s column (the shell to 40rem). README, The Density Lab.
+- New tokens, at today's values for Compact, Medium and Cozy: `--gi-control-h` and `--gi-control-min`,
+  `--gi-control-text`, `--gi-line`, `--gi-gap`, `--gi-btn-radius`, `--gi-field-radius`, `--gi-column`. `.btn`,
+  `main`'s bare buttons, `.btn-small`, fields, labels, `.row-actions`, settings rows' controls and prefsNav's rows read
+  them; `main` and the body's line height too.
+- density.js puts the layout on `<html data-gi-layout>`: `cards` (Cozy), `rows` (Medium), `tight` (Compact); brand.css's
+  layout rules key on it, so the lab's steps follow them. A site's rules on `data-gi-density` still work.
+- A field's text may be under 16px with a mouse at a lab step; on a coarse pointer it stays 16px or more.
+
 ## 0.42.0 — 2026-12-11
 
 - `sync`'s `gi_role_grant` keeps no `starts_on` or `ends_on`, and drops them from a table 0.41.0 made: a role holds

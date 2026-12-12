@@ -1,4 +1,4 @@
-@import url('chrome.css?v=0.42.0');
+@import url('chrome.css?v=0.43.0');
 
 /* GateIron house style for a whole page: chrome.css (tokens, faces, bar, account menu, buttons,
    footer) and the element rules below. A page with its own layout loads chrome.css alone.
@@ -22,13 +22,13 @@ body {
   color: var(--text);
   font-family: 'Hanken Grotesk', system-ui, sans-serif;
   font-size: 16px;
-  line-height: 1.55;
+  line-height: var(--gi-line);
   -webkit-text-size-adjust: 100%;
 }
 
 main {
   width: 100%;
-  max-width: var(--shell);
+  max-width: var(--gi-column);
   margin: 0 auto;
   padding: var(--gi-page-pad-top) 28px 4rem;
   flex: 1 0 auto;
@@ -79,10 +79,10 @@ p { margin: 0 0 0.9rem; }
   gap: 0.5em;
   font: inherit;
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: calc(var(--gi-control-text) * 0.92);
   padding: calc(var(--gi-btn-pad-y) - 0.1em) calc(var(--gi-btn-pad-x) - 0.1em);
-  min-height: var(--gi-target-min);
-  border-radius: var(--radius-pill);
+  min-height: var(--gi-control-min);
+  border-radius: var(--gi-btn-radius);
   border: 1.5px solid var(--accent);
   background: var(--accent);
   color: var(--accent-on);
@@ -119,19 +119,23 @@ label {
   display: block;
   margin: var(--gi-label-space) 0 var(--gi-label-gap);
   font-weight: 600;
-  font-size: 0.93rem;
+  font-size: calc(var(--gi-control-text) * 0.93);
 }
 input, textarea, select {
   width: 100%;
   padding: var(--gi-field-pad-y) var(--gi-field-pad-x);
   font: inherit;
+  font-size: var(--gi-control-text);
   line-height: var(--gi-field-line);
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--field-border);
-  border-radius: var(--radius);
+  border-radius: var(--gi-field-radius);
 }
-input:not([type="checkbox"], [type="radio"], [type="range"]), select { min-height: var(--gi-target-min); }
+/* iOS Safari zooms the page on focusing text under 16px. */
+@media (any-pointer: coarse) { input, textarea, select { font-size: max(1rem, var(--gi-control-text)); } }
+input:not([type="checkbox"], [type="radio"], [type="range"]), select { min-height: var(--gi-control-min); }
+textarea { border-radius: var(--radius); }
 input:focus, textarea:focus, select:focus { border-color: var(--accent); }
 textarea { min-height: 8rem; resize: vertical; }
 input[type="checkbox"], input[type="radio"] { width: auto; }
@@ -216,28 +220,28 @@ tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover { background: var(--surface-2); }
 td.num { white-space: nowrap; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
-.row-actions { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.row-actions { display: flex; gap: var(--gi-gap); align-items: center; flex-wrap: wrap; }
 .row-actions button, .row-actions select { margin-top: 0; padding: 0.25rem 0.5rem; width: auto; }
 
 /* ---------------- layout by density (README, Layout and Density) ----------------
-   A record's second line (.gi-sub: an address under a name, a date under a title) sits under it at Cozy and
-   beside it at Medium and Compact, so a row is one line. */
+   density.js names the layout for the density on <html data-gi-layout>: cards (Cozy, lab4 to lab7), rows (Medium,
+   lab3) or tight (Compact, lab1, lab2). A record's second line (.gi-sub: an address under a name, a date under a
+   title) sits under it at cards and beside it at rows and tight, so a row is one line. */
 .gi-sub { display: block; color: var(--text-muted); font-size: 0.88rem; }
-:root:is([data-gi-density="medium"], [data-gi-density="compact"]) .gi-sub { display: inline; margin-inline-start: 0.6em; }
-/* Row actions stay on their row's line at Compact. */
-:root[data-gi-density="compact"] td .row-actions { flex-wrap: nowrap; }
-/* A record list (.gi-records, items .gi-record): a card per record at Cozy, rows under a rule at Medium and
-   Compact. */
+:root:is([data-gi-layout="rows"], [data-gi-layout="tight"]) .gi-sub { display: inline; margin-inline-start: 0.6em; }
+/* Row actions stay on their row's line at tight. */
+:root[data-gi-layout="tight"] td .row-actions { flex-wrap: nowrap; }
+/* A record list (.gi-records, items .gi-record): a card per record at cards, rows under a rule at rows and tight. */
 .gi-records { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
 .gi-record { padding: var(--gi-card-pad); border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--surface); }
-:root:is([data-gi-density="medium"], [data-gi-density="compact"]) .gi-records { gap: 0; }
-:root:is([data-gi-density="medium"], [data-gi-density="compact"]) .gi-record { padding: var(--gi-row-pad-y) 0; border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; background: none; }
-/* A list and its detail (.gi-split: .gi-split-list, then .gi-split-detail): the detail under the list at Cozy
-   and on a narrow window; beside it from a 64rem window at Medium and Compact, and from 80rem at Cozy. */
+:root:is([data-gi-layout="rows"], [data-gi-layout="tight"]) .gi-records { gap: 0; }
+:root:is([data-gi-layout="rows"], [data-gi-layout="tight"]) .gi-record { padding: var(--gi-row-pad-y) 0; border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; background: none; }
+/* A list and its detail (.gi-split: .gi-split-list, then .gi-split-detail): the detail under the list at cards
+   and on a narrow window; beside it from a 64rem window at rows and tight, and from 80rem at cards. */
 .gi-split { display: grid; gap: 1.5rem; }
 @media (min-width: 80rem) { .gi-split { grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.8fr); align-items: start; } }
 @media (min-width: 64rem) {
-  :root:is([data-gi-density="medium"], [data-gi-density="compact"]) .gi-split { grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.8fr); align-items: start; }
+  :root:is([data-gi-layout="rows"], [data-gi-layout="tight"]) .gi-split { grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.8fr); align-items: start; }
 }
 .gi-split-detail { position: sticky; top: calc(var(--bar-h, 0px) + 1rem); }
 

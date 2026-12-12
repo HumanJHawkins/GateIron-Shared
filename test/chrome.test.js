@@ -338,7 +338,7 @@ test('brand.css: one error notice, and the measures are tokens', () => {
   assert.deepEqual(selectors.filter((s) => /\.error\b/.test(s)), [], '.error is .notice-error');
   assert.equal(selectors.filter((s) => s === '.notice-error').length, 1);
   const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'brand.css'), 'utf8');
-  for (const rule of ['max-width: var(--shell)', '.prose { max-width: var(--gi-measure); }', 'form { max-width: var(--gi-form-width); }']) {
+  for (const rule of ['max-width: var(--gi-column)', '.prose { max-width: var(--gi-measure); }', 'form { max-width: var(--gi-form-width); }']) {
     assert.ok(css.includes(rule), rule);
   }
 });

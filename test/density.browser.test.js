@@ -112,3 +112,23 @@ test('a press in the account menu changes the page and saves that pointer\'s key
   assert.equal(await tab.eval('document.activeElement.dataset.giDensityChoice'), 'compact');
   await tab.close();
 });
+
+test('a lab step shows in this browser in place of the person\'s density, its controls its height, until lab(null)', async (t) => {
+  if (!ff) { t.skip('Firefox is not installed'); return; }
+  const tab = await ff.tab();
+  await tab.go(base + '/?touch=medium&mouse=medium');
+  const root = () => tab.eval(`[document.documentElement.dataset.giDensity, document.documentElement.dataset.giLayout]`);
+  assert.deepEqual(await root(), ['medium', 'rows']);
+  assert.equal(await tab.eval(`GateIronDensity.lab('lab7')`), 'lab7');
+  assert.deepEqual(await root(), ['lab7', 'cards']);
+  const tall = await tab.eval(`document.getElementById('field').getBoundingClientRect().height`);
+  assert.ok(tall >= 64, 'a field at step 7 is 64px or more: ' + tall);
+  await tab.go(base + '/?touch=medium&mouse=medium');
+  assert.deepEqual(await root(), ['lab7', 'cards'], 'kept for the next page');
+  assert.deepEqual(await tab.eval(`[...document.querySelectorAll('[aria-checked="true"]')].map((b) => b.dataset.giDensityChoice)`), ['medium'], 'the menu still shows the person\'s own');
+  assert.equal(await tab.eval(`GateIronDensity.lab('lab1')`), 'lab1');
+  assert.deepEqual(await root(), ['lab1', 'tight']);
+  assert.equal(await tab.eval(`GateIronDensity.lab('nonsense')`), null, 'anything else ends it');
+  assert.deepEqual(await root(), ['medium', 'rows']);
+  await tab.close();
+});
