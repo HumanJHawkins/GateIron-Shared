@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.44.0 — 2026-12-18
+
+- `theme.js` with no stored choice and none remembered by the browser is Light, not System; an unknown value is
+  Light too. System follows the computer only when chosen (GateIron.com GN-2660).
+
 ## 0.43.0 — 2026-12-11
 
 - The Density Lab (GateIron.com GN-2806): `data-gi-density="lab1"` to `"lab7"`, far too tight to far too loose, set in one
