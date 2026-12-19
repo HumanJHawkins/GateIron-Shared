@@ -8,12 +8,13 @@ addresses in step with it.
 
 ## Install
 
-```bash
-npm install gateiron-shared
+```json
+"gateiron-shared": "https://gateiron.com/packages/gateiron-shared-0.44.0.tgz"
 ```
 
-Published to npm by version. A site upgrades by version like any package; no git dependency and no
-`allow-git` in `.npmrc`.
+GateIron.com serves each version as a file at `https://gateiron.com/packages/gateiron-shared-<version>.tgz`; a
+site installs the newest by its address, with no git dependency and no `allow-git` in `.npmrc`.
+`node scripts/packages.js status` in GateIron.com names the newest and each site's version.
 
 ## Serve the assets
 
@@ -1062,8 +1063,9 @@ Semver; the published version is the contract. Changing a token's value is a min
 a token, renaming a class, or changing what a function returns is a major;
 before 1.0 it is a minor marked **Breaking** in the changelog.
 `CHANGELOG.md` carries the release notes. A release: bump `version` and the changelog on `main`,
-tag it `v<version>` and push the tag; `publish.yml` tests it and publishes it to npm with trusted
-publishing.
+tag it `v<version>` and push the tag, then in GateIron.com `node scripts/packages.js publish ../GateIron-Shared`,
+commit the file it packs into `packages/dist` and deploy GateIron.com. Its status list shows each site still
+behind; `status --prune` removes files no site uses.
 
 ## License
 
