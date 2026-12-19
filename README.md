@@ -13,7 +13,8 @@ addresses in step with it.
 ```
 
 GateIron.com serves each version as a file at `https://gateiron.com/packages/gateiron-shared-<version>.tgz`; a
-site installs the newest by its address, with no git dependency and no `allow-git` in `.npmrc`.
+site installs the newest by its address. npm 12 installs an address only with `allow-remote=root` in the site's
+`.npmrc` (copied into the image before `npm ci`), which allows the addresses in the site's own package.json alone.
 `node scripts/packages.js status` in GateIron.com names the newest and each site's version.
 
 ## Serve the assets
