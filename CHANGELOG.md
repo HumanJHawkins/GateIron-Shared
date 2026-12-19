@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.45.0 — 2026-12-19
+
+- `.btn-pill`: a small pill button drawn at its own height at every density, its tap target grown to 44px on a touch
+  screen by an invisible `::after` (GateIron.com GN-2777). Use it for chips and tags that `.btn-small` made tall.
+
 ## 0.44.0 — 2026-12-18
 
 - `theme.js` with no stored choice and none remembered by the browser is Light, not System; an unknown value is
