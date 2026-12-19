@@ -635,6 +635,17 @@
 
 .btn-small { font-size: calc(var(--gi-control-text) * 0.85); padding: calc(var(--gi-btn-pad-y) * 0.6) calc(var(--gi-btn-pad-x) * 0.7); min-height: max(var(--gi-target-min), calc(var(--gi-control-h) * 0.85)); }
 
+/* A small pill (a Copy chip, a breadcrumb's tag; GN-2777): drawn at its own height at every density, its target grown to
+   --gi-target-min (44px on a touch screen) by an invisible ::after centered on it, so it never becomes a tall round blob.
+   Leave room around it: a neighbour inside the grown target takes the tap only where the two do not overlap. */
+.btn-pill, .btn.btn-pill, main button.btn-pill {
+  position: relative; min-height: 0; padding: 0.2em 0.8em; font-size: 0.85em; line-height: 1.4; border-radius: var(--radius-pill);
+}
+.btn-pill::after {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: max(100%, var(--gi-target-min)); height: max(100%, var(--gi-target-min));
+}
+
 /* A button in the bar keeps to the bar's height. */
 .gi-bar .btn { padding-block: 0.15em; min-height: calc(var(--gi-bar-size) * 0.62); }
 
