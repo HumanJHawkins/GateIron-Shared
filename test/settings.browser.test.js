@@ -327,7 +327,7 @@ test('phone: a controlHtml row holding a switch keeps the stacked layout; a swit
   await tab.close();
 });
 
-test('theme: the stored choice wins, set() changes and remembers it, System follows nothing forced', async (t) => {
+test('theme: the stored choice wins, set() changes and remembers it, Light with no choice, System only when chosen', async (t) => {
   if (!ff) { return t.skip('no Firefox'); }
   const tab = await ff.tab();
   await tab.go(base + '/dark');
@@ -341,6 +341,12 @@ test('theme: the stored choice wins, set() changes and remembers it, System foll
   await tab.go(base + '/');
   assert.equal(await tab.eval(`document.documentElement.classList.contains('gi-dark')`), true);
   await tab.eval(`GateIronTheme.set('nonsense')`);
-  assert.equal(await tab.eval('GateIronTheme.get()'), 'system');
+  assert.equal(await tab.eval('GateIronTheme.get()'), 'light');
+  await tab.eval(`localStorage.removeItem('gi-theme')`);
+  await tab.go(base + '/');
+  assert.equal(await tab.eval('GateIronTheme.get()'), 'light', 'no stored choice and none remembered: Light');
+  await tab.eval(`GateIronTheme.set('system')`);
+  await tab.go(base + '/');
+  assert.equal(await tab.eval('GateIronTheme.get()'), 'system', 'System is kept once chosen');
   await tab.close();
 });

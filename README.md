@@ -419,7 +419,7 @@ System, Light or Dark, chosen on each site and kept by it. Light unless the site
 ```
 
 - `data-gi-theme` (`system`, `light` or `dark`) is the site's stored choice, written by the server. Without
-  it, the choice this browser last made on the site (System until one is made).
+  it, the choice this browser last made on the site (Light until one is made).
 - Dark, or System on a computer set to dark, puts `.gi-dark` on `<html>`; System follows the computer as
   it changes. `chrome.css`'s dark tokens are on `:root.gi-dark` and on a stored `dark` (so it shows
   without the script), and the bar's gate turns light with it.
@@ -671,7 +671,7 @@ without `defer`, picks the one for the pointer in use before the first paint, wr
 
 ```html
 <html lang="en" data-gi-density-touch="cozy" data-gi-density-mouse="medium">
-<script src="/brand/density.js?v=0.43.0"></script>
+<script src="/brand/density.js?v=0.44.0"></script>
 <!-- density.js adds data-gi-density="medium" data-gi-layout="rows" data-gi-pointer="mouse" -->
 ```
 
