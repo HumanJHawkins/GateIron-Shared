@@ -43,7 +43,7 @@ test('fillAccount marks the page for an account under 13, and clears the mark fo
 });
 
 test('watchAccount reloads a page whose account signed out in another tab, and nothing else', async () => {
-  const run = async (who, answer, base) => {
+  const run = async (who, answer, base, onChange) => {
     const posted = []; const listeners = {}; let reloaded = 0; let asked = 0; let channel = null; let url = null;
     class BroadcastChannel { constructor() { channel = this; } postMessage(m) { posted.push(m); } }
     const win = {
@@ -53,7 +53,7 @@ test('watchAccount reloads a page whose account signed out in another tab, and n
       fetch: async (u) => { asked += 1; url = u; return answer; },
     };
     win.top = win; win.window = win; win.self = win;
-    vm.runInNewContext(source('account.js') + ';window.GateIronChrome.watchAccount({ id: ' + JSON.stringify(who) + ' });', win);
+    vm.runInNewContext(source('account.js') + ';window.GateIronChrome.watchAccount({ id: ' + JSON.stringify(who) + ', onChange: window.onChange });', Object.assign(win, { onChange }));
     if (channel && channel.onmessage) { channel.onmessage({ data: { who: 'someone-else' } }); }
     await new Promise((r) => setTimeout(r, 0));
     if (listeners.focus) { listeners.focus(); }
@@ -70,6 +70,11 @@ test('watchAccount reloads a page whose account signed out in another tab, and n
   assert.equal((await run('a1', { status: 200, ok: true, json: async () => ({ id: 'b2' }) })).reloaded, 1, 'another account: reload');
   assert.equal((await run('a1', { status: 503, ok: false })).reloaded, 0, 'an error proves nothing');
   assert.equal((await run('7', { status: 200, ok: true, json: async () => ({ id: 7 }) })).reloaded, 0, 'a string id and a number id of the same account match');
+  const changes = [];
+  const handed = await run('a1', { status: 401, ok: false }, false, (me) => changes.push(me));
+  assert.ok(handed.reloaded === 0 && JSON.stringify(changes) === '[null]', 'onChange is called with null in place of the reload');
+  await run('a1', { status: 200, ok: true, json: async () => ({ id: 'b2' }) }, false, (me) => changes.push(me));
+  assert.equal(changes[1].id, 'b2', 'and with the new account');
   const out2 = await run(null, { status: 401, ok: false });
   assert.ok(out2.posted.length === 1 && out2.asked === 0, 'a signed-out page tells the others and asks nothing');
 });

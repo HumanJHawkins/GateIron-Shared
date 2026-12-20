@@ -194,7 +194,8 @@
    * back-channel notice, which ends its session, so its next ask is the 401.
    * opts: { id: the account the page shows, or null; meUrl: default 'api/me' under a <base href> (path mode), else
    * '/api/me'; channel: a name for
-   * this site's tabs, default 'gateiron-account'; presenceUrl: where to say this account still has a tab open, for
+   * this site's tabs, default 'gateiron-account'; onChange(me): called in place of the reload with the new account, or
+   * null when signed out, for a site that sends a signed-out tab somewhere of its own; presenceUrl: where to say this account still has a tab open, for
    * GateIron's auto sign-out }. A page inside a frame does not watch.
    *
    * WITH presenceUrl the page POSTs to it on load and each minute, hidden or not (a background tab's timers still
@@ -216,7 +217,7 @@
       last = Date.now();
       w.fetch(o.meUrl || (w.document.querySelector('base[href]') ? 'api/me' : '/api/me'), { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
         .then(function (r) { return r.status === 401 ? null : r.ok ? r.json() : undefined; })
-        .then(function (me) { if (me !== undefined && (me && me.id != null ? String(me.id) : null) !== who) { w.location.reload(); } }, function () {});
+        .then(function (me) { if (me !== undefined && (me && me.id != null ? String(me.id) : null) !== who) { if (o.onChange) { o.onChange(me); } else { w.location.reload(); } } }, function () {});
     }
     if (channel) { channel.onmessage = function (e) { if (e.data && e.data.who !== who) { check(true); } }; }
     if (o.presenceUrl) { presence(w, o, who); }
