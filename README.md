@@ -112,7 +112,9 @@ GateIronChrome.watchAccount({ id: user ? user.id : null, meUrl: 'api/me', channe
 `meUrl` defaults to `api/me` on a page with a `<base href>` (the path) and `/api/me` on one without; a
 site on the path that passes its own passes it relative, or the ask goes out as the default account and
 the page reloads each time. A signed-in page asks `meUrl` again when it is shown or focused and each minute while in view, and at
-once when another tab of the site loads as someone else; a 401 or a different `id` reloads the page.
+once when another tab of the site loads as someone else; a 401 or a different `id` reloads the page, or,
+given `onChange(me)`, calls it instead with the new account or null, for a site whose signed-out tab goes
+somewhere of its own (a reload of a page that needs a sign-in would start one).
 Call it on every page, signed in or not: a page that loads signed out tells the site's other tabs. A
 sign-out made at GateIron.com or in another product reaches the site as GateIron's back-channel
 logout, which must end the site's session so the next ask is the 401.

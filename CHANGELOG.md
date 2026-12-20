@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.46.0 — 2026-12-20
+
+- `watchAccount({ onChange(me) })`: called in place of the reload when the tab's account signs out (`me` null) or
+  changes, so a site can send a signed-out tab to its own front door (GN-3169). Without it the page reloads, as before.
+
 ## 0.45.0 — 2026-12-19
 
 - `.btn-pill`: a small pill button drawn at its own height at every density, its tap target grown to 44px on a touch
