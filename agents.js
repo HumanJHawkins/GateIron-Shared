@@ -40,7 +40,7 @@ class ToolError extends Error {}
 /**
  * @param {{ gateiron: string, clientId: string, clientSecret: string, mcp: string, siteApi: string, name: string,
  *   version: string, levels: string[], tools: Tool[], grantable: (sub: string) => Promise<{ scopes: any[] }>,
- *   onChange?: (agent: Agent) => any, origins?: string[], fetch?: typeof fetch, pollMs?: number,
+ *   onChange?: (agent: Agent) => any, origins?: string[], issuer?: string, fetch?: typeof fetch, pollMs?: number,
  *   log?: (msg: string) => void }} opts
  */
 function createAgents(opts) {
@@ -50,7 +50,7 @@ function createAgents(opts) {
   const log = opts.log || ((m) => console.error(m));
   const f = opts.fetch || globalThis.fetch;
   const call = client(opts);
-  const issuer = new URL(opts.gateiron).origin + '/oauth';
+  const issuer = opts.issuer || new URL(opts.gateiron).origin + '/oauth';
   // The MCP address pattern, as GateIron writes an address: the host in lowercase.
   const pattern = new URL(opts.mcp.replace('{scope}', '__SCOPE__'));
   if (!pattern.pathname.includes('__SCOPE__')) { throw new Error('createAgents: mcp must hold {scope} in its path'); }

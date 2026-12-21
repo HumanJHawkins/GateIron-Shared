@@ -1010,6 +1010,7 @@ app.post('/gateiron/changed', (req, res) => { agents.ping(); res.status(204).end
   any other throw is logged and answers "<name> failed."
 - `grantable(sub)` answers the scopes GateIron may offer that person, as the contract's What the Site Answers says.
 - `onChange(agent)` is called for every agent loaded or changed, for a site that keeps its own record of each one.
+- `issuer` is GateIron's token issuer, `<gateiron's origin>/oauth` unless given (a test copy whose address differs).
 - `list()` the live agents, `address(scope)` a scope's MCP address, `remove(id)` removes an agent at GateIron (its
   maker left the scope), `poll()` reads the feed now, `stop()` stops and sends the last Last Used.
 
