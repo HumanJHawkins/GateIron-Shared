@@ -513,16 +513,3 @@ test('page writes the person\'s two densities on <html> and loads density.js in 
   assert.equal(brand.densityAttrs({ densityMouse: 'compact' }), ' data-gi-density-mouse="compact"');
   assert.equal(brand.densityAttrs(), '');
 });
-
-test('the account menu draws the Density buttons only when asked, with both labels and the save address', () => {
-  const plain = brand.topBar({ account: { name: 'Ada', menu: [] } });
-  assert.ok(!plain.includes('data-gi-density-control'));
-  const html = brand.topBar({ account: { name: 'Ada', menu: [{ href: '/p', label: 'Profile' }], density: { saveUrl: 'api/prefs/values' } } });
-  assert.match(html, /<div class="gi-account-density" data-gi-density-control data-gi-density-save="api\/prefs\/values">/);
-  assert.ok(html.includes('>Density on Touch Screens<') && html.includes('>Density with a Mouse<'));
-  const radios = html.match(/<button type="button" role="radio" aria-checked="false" data-gi-density-choice="\w+">\w+<\/button>/g) || [];
-  assert.deepEqual(radios.map((r) => r.replace(/.*choice="(\w+)">(\w+)<.*/, '$1 $2')), ['cozy Cozy', 'medium Medium', 'compact Compact']);
-  assert.ok(html.indexOf('data-gi-density-control') < html.indexOf('href="/p"'), 'above the site\'s own items');
-  const own = brand.topBar({ account: { name: 'Ada', density: { labels: { mouse: 'M' }, choices: { cozy: 'Roomy' } } } });
-  assert.ok(own.includes('>M<') && own.includes('>Roomy<') && !own.includes('data-gi-density-save'));
-});

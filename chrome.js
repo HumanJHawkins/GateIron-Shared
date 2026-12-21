@@ -14,9 +14,7 @@ const { esc, initials, accountHtml } = require('./assets/account.js');
  *   signedIn?: boolean, stateLabel?: string, remove?: { label?: string, button?: string, form?: MenuItem['form'] } }} OtherAccount */
 /** The signed-in person's chip.
  * @typedef {{ name?: string, email?: string, role?: string, avatarSrc?: string, accent?: boolean, menuLabel?: string, under13?: boolean,
- *   accounts?: OtherAccount[], moreLabel?: string, add?: { href: string, label?: string }, menu?: MenuItem[], density?: true | DensityControl }} Account */
-/** The account menu's Density buttons. @typedef {{ saveUrl?: string, labels?: { touch?: string, mouse?: string },
- *   choices?: { cozy?: string, medium?: string, compact?: string }, failed?: string }} DensityControl */
+ *   accounts?: OtherAccount[], moreLabel?: string, add?: { href: string, label?: string }, menu?: MenuItem[] }} Account */
 /** @typedef {'cozy' | 'medium' | 'compact'} Density */
 /** @typedef {{ account?: Account | null, signIn?: { href: string, label?: string } | null, accountSlot?: boolean }} AccountOptions */
 /** @typedef {{ href: string, label: string, current?: boolean, external?: boolean, title?: string }} NavItem */
