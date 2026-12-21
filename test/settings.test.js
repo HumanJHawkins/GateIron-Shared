@@ -22,7 +22,7 @@ test('the page: title, search, a link per category, the account link, a status r
   assert.ok(html.includes('<h1 class="gi-settings-title">Preferences</h1>'));
   assert.ok(html.includes('placeholder="Search preferences"'));
   assert.ok(html.includes('<a href="#words" data-gi-cat="words">Words</a>') && html.includes('<a href="#sound" data-gi-cat="sound">Sound</a>'));
-  assert.ok(html.includes('href="https://GateIron.com/profile?as=a&amp;b">Manage your GateIron account</a>'));
+  assert.ok(html.includes('href="https://GateIron.com/profile?as=a&amp;b">GateIron Account</a>'));
   assert.ok(html.includes('role="status" aria-live="polite"'));
   assert.ok(!settingsHtml({ categories: CATS }).includes('gi-settings-account'), 'no account link without accountHref');
 });
