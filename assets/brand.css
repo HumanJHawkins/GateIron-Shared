@@ -144,7 +144,7 @@ select {
 }
 .field-hint { color: var(--text-muted); font-size: 0.85rem; margin: 0.25rem 0 0; }
 label .field-hint { display: block; font-weight: 400; margin: 0; }
-/* The form rules (README, Forms; assets/forms.js). */
+/* The form rules (docs/forms.md; assets/forms.js). */
 .required-mark { color: var(--urgent); font-weight: 700; }
 .required-note { margin: 0 0 0.1rem; font-size: 0.88rem; color: var(--text-muted); }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--urgent); }
@@ -223,7 +223,7 @@ td.num { white-space: nowrap; color: var(--text-muted); font-variant-numeric: ta
 .row-actions { display: flex; gap: var(--gi-gap); align-items: center; flex-wrap: wrap; }
 .row-actions button, .row-actions select { margin-top: 0; padding: 0.25rem 0.5rem; width: auto; }
 
-/* ---------------- layout by density (README, Layout and Density) ----------------
+/* ---------------- layout by density (docs/density.md) ----------------
    density.js names the layout for the density on <html data-gi-layout>: cards (Cozy, lab4 to lab7), rows (Medium,
    lab3) or tight (Compact, lab1, lab2). A record's second line (.gi-sub: an address under a name, a date under a
    title) sits under it at cards and beside it at rows and tight, so a row is one line. */
