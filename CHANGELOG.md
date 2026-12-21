@@ -3,6 +3,13 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.48.0 — 2026-12-20
+
+- `gateiron-shared/agents` (GN-3180): a site's whole side of AI agents (GateIron.com's docs/AGENTS-FOR-PRODUCTS.md)
+  in one install. It checks `gia_` keys and GateIron's agent JWTs, keeps the agents in memory from the change feed,
+  answers `agents/grantable`, reports Last Used, and serves MCP at each scope's address through the official SDK
+  (`@modelcontextprotocol/server` 2.6.0, both protocol eras). The site gives its tools and its grantable scopes.
+
 ## 0.47.0 — 2026-12-20
 
 - The account menu no longer has a Density control (GN-3165): density is set in Preferences alone. `account.density`
