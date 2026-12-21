@@ -3,6 +3,16 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.48.1 — 2026-12-20
+
+- `agents`: a response streams, and a stream the client leaves ends, so `subscriptions/listen` never holds a place
+  for good (a client that listens for tool changes had stalled, and 1,024 abandoned ones refused every later one).
+- `agents`: while GateIron cannot be reached, a call answers 503 with Retry-After, never 401 `invalid_token`, so an
+  app keeps a good token.
+- `agents`: a resync that finds an agent gone calls `onChange` with `removedAt` set; a feed that answers 410 again
+  after a resync stops with an error.
+- `agents`: the MCP and metadata paths are matched as the site's router sees them, never normalized.
+
 ## 0.48.0 — 2026-12-20
 
 - `gateiron-shared/agents` (GN-3180): a site's whole side of AI agents (GateIron.com's docs/AGENTS-FOR-PRODUCTS.md)

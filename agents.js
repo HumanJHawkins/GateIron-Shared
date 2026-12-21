@@ -6,6 +6,7 @@
 // maker chose, in one scope.
 
 const crypto = require('crypto');
+const { Readable } = require('stream');
 const zlib = require('zlib');
 const { client, fail, poller } = require('./prefs');
 
@@ -13,6 +14,7 @@ const HEAD = '999999999999999999';
 const POLL_MS = 60 * 1000;
 const USED_MS = 60 * 1000;
 const JWKS_REFRESH_MS = 60 * 1000;
+const JWKS_RETRY_MS = 5 * 1000;
 const SKEW_S = 30;
 
 const b64url = (s) => Buffer.from(String(s), 'base64url');
@@ -91,12 +93,15 @@ function createAgents(opts) {
   async function loadAll() {
     const r = await call('GET', '/api/v1/agents');
     if (r.status !== 200 || !r.body) { throw fail('agents', r); }
+    const before = new Map(byId);
     byId.clear(); byHash.clear();
-    for (const a of r.body.agents || []) { put(a); }
+    for (const a of r.body.agents || []) { before.delete(a.id); put(a); }
+    // An agent the list no longer holds was removed while the kit was not reading the feed.
+    for (const a of before.values()) { put(Object.assign({}, a, { removedAt: new Date().toISOString() })); }
     loaded = true;
   }
   let cursor = null;
-  async function readFeed() {
+  async function readFeed(resynced = false) {
     if (cursor == null) {
       // The top of the feed first, then the list: an event between the two is read again, never missed.
       const top = await call('GET', '/api/v1/changes?after=' + HEAD + '&limit=1');
@@ -107,7 +112,11 @@ function createAgents(opts) {
     }
     for (let guard = 0; guard < 10000; guard++) {
       const r = await call('GET', '/api/v1/changes?after=' + cursor + '&limit=500');
-      if (r.status === 410 && r.body && r.body.next != null) { cursor = null; return readFeed(); }
+      if (r.status === 410 && r.body && r.body.next != null) {
+        cursor = null;
+        if (resynced) { throw fail('changes after a resync', r); }
+        return readFeed(true);
+      }
       if (r.status !== 200 || !r.body) { throw fail('changes', r); }
       const events = r.body.events || [];
       for (const ev of events) { if (ev.topic === 'agent' && ev.payload) { put(ev.payload); } }
@@ -131,15 +140,19 @@ function createAgents(opts) {
   // GATEIRON'S KEYS, by kid; an unknown kid fetches them again, at most once a minute.
   /** @type {Map<string, crypto.KeyObject>} */ const keys = new Map();
   let keysAt = 0;
+  let keysFailedAt = 0;
+  const unreachable = () => Object.assign(new Error('GateIron is unreachable'), { status: 503 });
+  // An unknown kid while GateIron cannot be reached is GateIron's outage, not a bad token: it throws a 503.
   async function keyFor(kid) {
     if (!keys.has(kid) && Date.now() - keysAt > JWKS_REFRESH_MS) {
-      keysAt = Date.now();
-      const r = await f(jwksUrl, { signal: AbortSignal.timeout(5000) });
-      if (r.ok) {
-        for (const jwk of (await r.json()).keys || []) {
-          if (jwk.kty === 'RSA' && jwk.kid) { keys.set(jwk.kid, crypto.createPublicKey({ key: jwk, format: 'jwk' })); }
-        }
+      if (Date.now() - keysFailedAt < JWKS_RETRY_MS) { throw unreachable(); }
+      let r = null;
+      try { r = await f(jwksUrl, { signal: AbortSignal.timeout(5000) }); } catch (e) { r = null; }
+      if (!r || !r.ok) { keysFailedAt = Date.now(); throw unreachable(); }
+      for (const jwk of (await r.json()).keys || []) {
+        if (jwk.kty === 'RSA' && jwk.kid) { keys.set(jwk.kid, crypto.createPublicKey({ key: jwk, format: 'jwk' })); }
       }
+      keysAt = Date.now();
     }
     return keys.get(kid) || null;
   }
@@ -218,7 +231,8 @@ function createAgents(opts) {
     const challenge = (error) => ({ 'www-authenticate': 'Bearer ' + (error ? 'error="' + error + '", ' : '') + 'resource_metadata="' + metadataUrl(scope) + '", scope="agent"' });
     if (!bearer) { return json(res, 401, { error: 'Sign-in required.' }, challenge(null)); }
     if (!loaded) { await feed.poll().catch(() => {}); }
-    const agent = loaded ? await agentFor(bearer[1], scope) : null;
+    if (!loaded) { throw unreachable(); }
+    const agent = await agentFor(bearer[1], scope);
     if (!agent) { return json(res, 401, { error: 'This key or token is not valid here.' }, challenge('invalid_token')); }
     used.set(agent.id, new Date().toISOString());
     /** @type {Caller} */
@@ -226,12 +240,18 @@ function createAgents(opts) {
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) { if (v !== undefined) { headers.set(k, Array.isArray(v) ? v.join(', ') : String(v)); } }
     const body = req.method === 'POST' ? await bodyOf(req) : undefined;
-    const request = new Request(address(scope), { method: req.method, headers, body });
+    // A stream (subscriptions/listen) ends when the client leaves, which frees its place.
+    const gone = new AbortController();
+    res.on('close', () => gone.abort());
+    const request = new Request(address(scope), { method: req.method, headers, body, signal: gone.signal });
     const r = await mcpHandler.fetch(request, { authInfo: { token: bearer[1], clientId: agent.clientName || agent.id, scopes: ['agent'], extra: { caller } } });
     const out = {};
     r.headers.forEach((v, k) => { out[k] = v; });
     res.writeHead(r.status, out);
-    res.end(Buffer.from(await r.arrayBuffer()));
+    if (!r.body) { res.end(); return; }
+    const stream = Readable.fromWeb(/** @type {any} */ (r.body));
+    stream.on('error', () => res.destroy());
+    stream.pipe(res);
   }
 
   async function serveGrantable(req, res) {
@@ -247,9 +267,11 @@ function createAgents(opts) {
    * POST <siteApi>/agents/grantable. Anything else goes to next().
    */
   function handler(req, res, next) {
-    const path = new URL(req.originalUrl || req.url, 'http://x').pathname;
+    // The path as the site's router sees it, never normalized, so the kit answers exactly the addresses it names.
+    const path = String(req.originalUrl || req.url).split('?')[0];
     const run = (p) => p.catch((e) => {
       if (e && e.status === 413) { return json(res, 413, { error: 'Too large.' }); }
+      if (e && e.status === 503) { return json(res, 503, { error: 'Try again in a minute.' }, { 'retry-after': '30' }); }
       log('gateiron agents: ' + (e && e.stack || e));
       if (!res.headersSent) { json(res, 500, { error: 'Something went wrong.' }); }
     });
