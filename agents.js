@@ -51,6 +51,7 @@ function createAgents(opts) {
   const f = opts.fetch || globalThis.fetch;
   const call = client(opts);
   const issuer = opts.issuer || new URL(opts.gateiron).origin + '/oauth';
+  const jwksUrl = String(opts.gateiron).replace(/\/+$/, '') + '/oauth/jwks';
   // The MCP address pattern, as GateIron writes an address: the host in lowercase.
   const pattern = new URL(opts.mcp.replace('{scope}', '__SCOPE__'));
   if (!pattern.pathname.includes('__SCOPE__')) { throw new Error('createAgents: mcp must hold {scope} in its path'); }
@@ -133,7 +134,7 @@ function createAgents(opts) {
   async function keyFor(kid) {
     if (!keys.has(kid) && Date.now() - keysAt > JWKS_REFRESH_MS) {
       keysAt = Date.now();
-      const r = await f(issuer + '/jwks', { signal: AbortSignal.timeout(5000) });
+      const r = await f(jwksUrl, { signal: AbortSignal.timeout(5000) });
       if (r.ok) {
         for (const jwk of (await r.json()).keys || []) {
           if (jwk.kty === 'RSA' && jwk.kid) { keys.set(jwk.kid, crypto.createPublicKey({ key: jwk, format: 'jwk' })); }
