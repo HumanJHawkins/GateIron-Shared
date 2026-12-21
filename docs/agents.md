@@ -1,6 +1,6 @@
 # AI agents
 
-`gateiron-shared/agents` is a site's whole side of GateIron.com's `docs/AGENTS-FOR-PRODUCTS.md`: it checks every
+`gateiron-shared/agents` is a site's whole side of GateIron.com's `docs/shared/AGENTS-FOR-PRODUCTS.md`: it checks every
 agent's key or token, keeps the site's agents in memory from GateIron's change feed, answers GateIron's
 who-may-give-what question, reports Last Used, and serves the MCP endpoint at each scope's address through the
 official MCP SDK, to clients of the 2026-07-28 revision and of the 2025 revisions alike. The site gives its tools

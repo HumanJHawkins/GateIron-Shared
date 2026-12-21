@@ -1,5 +1,5 @@
 'use strict';
-// A PERSON'S GATEIRON PREFERENCES FOR A SITE, through GateIron's HTTP API (GateIron.com docs/ORGS-AND-PREFERENCES.md,
+// A PERSON'S GATEIRON PREFERENCES FOR A SITE, through GateIron's HTTP API (GateIron.com docs/shared/ORGS-AND-PREFERENCES.md,
 // "Preferences for Sites" and "The Change Feed"). Answers are cached in a key-value store the site hands over (in
 // memory without one) and served from it while GateIron is unreachable. The change feed marks cached answers stale:
 // a person's own change or membership marks theirs, an organization's default or lock moves the epoch, and an answer

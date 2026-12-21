@@ -1,5 +1,5 @@
 'use strict';
-// ONE ACCOUNT PER TAB, the server half (the browser half is assets/tabs.js; GateIron.com docs/SIGN-IN-FOR-PRODUCTS.md,
+// ONE ACCOUNT PER TAB, the server half (the browser half is assets/tabs.js; GateIron.com docs/shared/SIGN-IN-FOR-PRODUCTS.md,
 // "Several accounts on one browser"). Plain functions over an Express request: which account a request names, and
 // whether it is served as that account, as the browser's default or signed out. Where the accounts are kept, how many,
 // which is the default, and what a sign-in or sign-out writes stay each site's own.
