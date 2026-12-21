@@ -25,6 +25,7 @@
     "minify.js",
     "sync.js",
     "prefs.js",
+    "agents.js",
     "assets/settings.js",
     "assets/prefsNav.js",
     "assets/forms.js",
