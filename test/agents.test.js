@@ -266,3 +266,90 @@ test('while GateIron cannot be reached, a good key or token gets 503, not a sign
     assert.equal(r.headers.get('www-authenticate'), null);
   } finally { await down.stop(); srv.close(); }
 });
+
+/** A second kit on its own port, sharing the stand-in GateIron, for the tests of what createAgents is given. */
+const mini = async (o) => {
+  const k = createAgents(Object.assign({ gateiron: gi, clientId: 'tst', clientSecret: 'secret', mcp: 'http://127.0.0.1:0/_api/mcp/{scope}', siteApi: 'http://127.0.0.1:0/gateiron',
+    name: 'Mini', version: '1', levels: ['read', 'write'], log: () => {}, grantable: async () => ({ scopes: [] }) }, o));
+  const srv = http.createServer((req, res) => k.handler(req, res));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const at = 'http://127.0.0.1:' + srv.address().port;
+  return { at, close: async () => { await k.stop(); srv.close(); },
+    connect: async (key, scope, modern) => {
+      const c = new Client({ name: 'test', version: '1' }, modern ? { versionNegotiation: { mode: { pin: '2026-07-28' } } } : {});
+      await c.connect(new StreamableHTTPClientTransport(new URL(at + '/_api/mcp/' + scope), { requestInit: { headers: { authorization: 'Bearer ' + key } } }));
+      return c;
+    } };
+};
+/** A raw 2026-07-28 server/discover's result. */
+const discover = async (at, key, scope) => {
+  const r = await fetch(at + '/_api/mcp/' + scope, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
+    authorization: 'Bearer ' + key, 'mcp-protocol-version': '2026-07-28', 'mcp-method': 'server/discover' },
+  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'server/discover', params: { _meta: META } }) });
+  const text = await r.text();
+  const line = r.headers.get('content-type').startsWith('text/event-stream') ? text.split('\n').find((l) => l.startsWith('data:')).slice(5) : text;
+  return JSON.parse(line).result;
+};
+
+test('tools and instructions as functions of the caller: each scope sees its own list and words, level-filtered after', async () => {
+  const k1 = newKey(); const k2 = newKey();
+  agents.set('a-fn1', agent('a-fn1', { keyHash: hash(k1) }));
+  agents.set('a-fn2', agent('a-fn2', { scope: { key: 'org2', kind: 'org', short: 'Two' }, level: 'write', keyHash: hash(k2) }));
+  const heard = [];
+  const tool = (name, level) => ({ name, title: name, description: name, level, readOnly: !level, run: (a, c) => name + ' for ' + c.scope });
+  const m = await mini({
+    tools: async (c) => { heard.push(c); return c.scope === 'org1' ? [tool('one_read'), tool('one_write', 'write')] : [tool('two_read'), tool('two_write', 'write')]; },
+    instructions: async (c) => 'Instructions for ' + c.scope + ' at ' + c.level + '.',
+  });
+  try {
+    let c = await m.connect(k1, 'org1');
+    assert.equal(c.getInstructions(), 'Instructions for org1 at read.', 'initialize carries them');
+    assert.deepEqual((await c.listTools()).tools.map((t) => t.name), ['one_read'], 'the write tool the function gave is filtered out at read');
+    assert.deepEqual((await c.callTool({ name: 'one_read', arguments: {} })).content, [{ type: 'text', text: 'one_read for org1' }]);
+    for (const name of ['one_write', 'two_read']) {
+      const r = await c.callTool({ name, arguments: {} }).catch((e) => ({ thrown: e }));
+      assert.ok(r.thrown ? /not found/.test(r.thrown.message) : r.isError, name + ' is unknown to this caller');
+    }
+    await c.close();
+    const last = heard[heard.length - 1];
+    assert.deepEqual({ sub: last.sub, level: last.level, scope: last.scope, agent: last.agent.id }, { sub: 'sub-ada', level: 'read', scope: 'org1', agent: 'a-fn1' });
+    c = await m.connect(k2, 'org2', true);
+    assert.equal(c.getInstructions(), 'Instructions for org2 at write.', 'server/discover carries them');
+    assert.deepEqual((await c.listTools()).tools.map((t) => t.name).sort(), ['two_read', 'two_write']);
+    await c.close();
+    assert.equal((await discover(m.at, k1, 'org1')).instructions, 'Instructions for org1 at read.');
+  } finally { await m.close(); }
+});
+
+test('instructions as a string reach both eras; the array form with none sends none, as before', async () => {
+  const m = await mini({ tools: [{ name: 'x', title: 'X', description: 'x', readOnly: true, run: () => 'x' }], instructions: 'Use x.' });
+  try {
+    const c = await m.connect(writeKey, 'org1');
+    assert.equal(c.getInstructions(), 'Use x.');
+    await c.close();
+    assert.equal((await discover(m.at, writeKey, 'org1')).instructions, 'Use x.');
+  } finally { await m.close(); }
+  const c = await connect(writeKey);
+  assert.equal(c.getInstructions(), undefined);
+  assert.deepEqual((await c.listTools()).tools.map((t) => t.name).sort(), ['add_note', 'whoami']);
+  await c.close();
+  assert.equal((await discover(site, writeKey, 'org1')).instructions, undefined);
+});
+
+test('a caller the tools function gives nothing lists no tools', async () => {
+  const m = await mini({ tools: async () => [] });
+  try {
+    const c = await m.connect(writeKey, 'org1');
+    assert.deepEqual((await c.listTools()).tools, []);
+    await c.close();
+  } finally { await m.close(); }
+});
+
+test('a tools function that gives a bad list fails the request and is logged', async () => {
+  const logged = [];
+  const m = await mini({ tools: async () => [{ name: 'bad name', title: 'B', description: 'b', run: () => 'b' }], log: (s) => logged.push(s) });
+  try {
+    await assert.rejects(m.connect(writeKey, 'org1'));
+    assert.ok(logged.some((s) => /bad name/.test(s)), logged.join('\n'));
+  } finally { await m.close(); }
+});
