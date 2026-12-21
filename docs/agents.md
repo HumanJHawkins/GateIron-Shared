@@ -57,6 +57,10 @@ app.post('/gateiron/changed', (req, res) => { agents.ping(); res.status(204).end
   same list: a call to a tool not in it is refused as unknown.
 - `instructions`, optional: a string, or `async (caller) => string`, sent as `instructions` in the answer to
   `initialize` (2025 revisions) and `server/discover` (2026-07-28). None sends none.
+- `docs`: the product's section key on GateIron.com/docs, such as `nothangman`. Every caller also gets
+  `search_docs` and `read_doc` over that section's public pages, then `shared/` and `legal/`, and the instructions
+  gain a line naming them. Omitted: `shared/` and `legal/` only. `false`: neither tool. A product tool of the same
+  name replaces the kit's.
 - `grantable(sub)` answers the scopes GateIron may offer that person, as the contract's What the Site Answers says.
 - `onChange(agent)` is called for every agent loaded or changed, for a site that keeps its own record of each one.
 - `issuer` is GateIron's token issuer, `<gateiron's origin>/oauth` unless given (a test copy whose address differs).

@@ -76,7 +76,7 @@ test.before(async () => {
   site = 'http://127.0.0.1:' + siteServer.address().port;
   kit = createAgents({
     gateiron: gi, clientId: 'tst', clientSecret: 'secret', mcp: site + '/_api/mcp/{scope}', siteApi: site + '/gateiron',
-    name: 'Test Site', version: '1.0.0', levels: ['read', 'write'], log: () => {}, onChange: (a) => changed.push(a),
+    name: 'Test Site', version: '1.0.0', levels: ['read', 'write'], docs: false, log: () => {}, onChange: (a) => changed.push(a),
     grantable: async (sub) => ({ scopes: [{ key: 'org1', kind: 'org', short: 'Org', name: 'Org', levels: sub === 'sub-ada' ? ['read', 'write'] : [], admin: false }] }),
     tools: [
       { name: 'whoami', title: 'Who Am I', description: 'The caller.', readOnly: true, run: (args, c) => { calls.push(c); return { sub: c.sub, level: c.level, scope: c.scope, agent: c.agent.id }; },
@@ -270,7 +270,7 @@ test('while GateIron cannot be reached, a good key or token gets 503, not a sign
 /** A second kit on its own port, sharing the stand-in GateIron, for the tests of what createAgents is given. */
 const mini = async (o) => {
   const k = createAgents(Object.assign({ gateiron: gi, clientId: 'tst', clientSecret: 'secret', mcp: 'http://127.0.0.1:0/_api/mcp/{scope}', siteApi: 'http://127.0.0.1:0/gateiron',
-    name: 'Mini', version: '1', levels: ['read', 'write'], log: () => {}, grantable: async () => ({ scopes: [] }) }, o));
+    name: 'Mini', version: '1', levels: ['read', 'write'], docs: false, log: () => {}, grantable: async () => ({ scopes: [] }) }, o));
   const srv = http.createServer((req, res) => k.handler(req, res));
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const at = 'http://127.0.0.1:' + srv.address().port;
@@ -352,4 +352,109 @@ test('a tools function that gives a bad list fails the request and is logged', a
     await assert.rejects(m.connect(writeKey, 'org1'));
     assert.ok(logged.some((s) => /bad name/.test(s)), logged.join('\n'));
   } finally { await m.close(); }
+});
+
+// THE DOCS TOOLS, against a stand-in for GateIron.com/docs/v1 behind a stubbed fetch.
+const hit = (page, section) => ({ page, section, heading: page + ' › ' + section, snippet: '…', chars: 10, url: 'https://GateIron.com/docs/' + page + '#' + section });
+const docsAsked = [];
+const docsFetch = async (url, init) => {
+  const u = new URL(String(url));
+  if (!u.pathname.startsWith('/docs/v1/')) { return fetch(url, init); }
+  docsAsked.push(u.pathname + u.search);
+  const send = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  if (u.pathname === '/docs/v1/search') {
+    const site = u.searchParams.get('site');
+    if (site === 'nue') { return send(200, { results: [hit('nue/help', 'start'), hit('shared/agents', 'words')] }); }
+    if (site === 'shared') { return send(200, { results: [hit('shared/agents', 'words'), ...Array.from({ length: 9 }, (x, i) => hit('shared/p' + i, 's'))] }); }
+    return send(400, { error: 'No site ' + site + '. The sites: nue, shared.' });
+  }
+  if (u.pathname === '/docs/v1/pages/nue/help') { return new Response('# Help\n' + (u.searchParams.get('section') || 'all'), { headers: { 'content-type': 'text/markdown' } }); }
+  return send(404, { error: 'No page ' + u.pathname.slice('/docs/v1/pages/'.length) + '. /docs/v1/pages lists them.' });
+};
+const docsKeys = { read: newKey(), write: newKey() };
+agents.set('a-docs-r', agent('a-docs-r', { keyHash: hash(docsKeys.read) }));
+agents.set('a-docs-w', agent('a-docs-w', { level: 'write', keyHash: hash(docsKeys.write) }));
+const own = (name) => ({ name, title: name, description: name, readOnly: true, run: () => 'own ' + name });
+const LINE = 'search_docs and read_doc find and read Mini\'s docs and GateIron\'s shared and legal docs.';
+
+test('docs: every level gets search_docs and read_doc after the product\'s tools, and one line of instructions', async () => {
+  const m = await mini({ docs: 'nue', fetch: docsFetch, tools: [own('mine'), Object.assign(own('mine_w'), { level: 'write', readOnly: false })] });
+  try {
+    for (const [level, want] of [['read', ['mine', 'search_docs', 'read_doc']], ['write', ['mine', 'mine_w', 'search_docs', 'read_doc']]]) {
+      const c = await m.connect(docsKeys[level], 'org1');
+      assert.deepEqual((await c.listTools()).tools.map((t) => t.name), want, level);
+      assert.equal(c.getInstructions(), LINE, 'the line alone when the product has none');
+      await c.close();
+    }
+  } finally { await m.close(); }
+});
+
+test('search_docs: the product\'s results first, then shared and legal, deduplicated, eight at most; a 400 "No site" is no results', async () => {
+  const m = await mini({ docs: 'nue', fetch: docsFetch, tools: [] });
+  try {
+    docsAsked.length = 0;
+    const c = await m.connect(docsKeys.read, 'org1');
+    const r = await c.callTool({ name: 'search_docs', arguments: { query: 'sign in' } });
+    assert.ok(!r.isError, JSON.stringify(r.content));
+    const got = JSON.parse(r.content[0].text).results.map((x) => x.page + '#' + x.section);
+    assert.deepEqual(got, ['nue/help#start', 'shared/agents#words', ...[0, 1, 2, 3, 4, 5].map((i) => 'shared/p' + i + '#s')]);
+    assert.deepEqual(docsAsked.map((a) => new URLSearchParams(a.split('?')[1]).get('site')).sort(), ['legal', 'nue', 'shared']);
+    assert.ok(docsAsked.every((a) => a.includes('q=sign%20in')), docsAsked.join(' '));
+    await c.close();
+  } finally { await m.close(); }
+});
+
+test('read_doc: the Markdown of a page or a section in the product\'s, shared or legal docs; another site\'s page is refused unasked', async () => {
+  const m = await mini({ docs: 'nue', fetch: docsFetch, tools: [] });
+  try {
+    const c = await m.connect(docsKeys.read, 'org1');
+    assert.equal((await c.callTool({ name: 'read_doc', arguments: { page: 'nue/help', section: 'start' } })).content[0].text, '# Help\nstart');
+    assert.equal((await c.callTool({ name: 'read_doc', arguments: { page: '/NUE/help/' } })).content[0].text, '# Help\nall');
+    docsAsked.length = 0;
+    for (const page of ['nothangman/help', 'shared/../nothangman/help', 'help']) {
+      const r = await c.callTool({ name: 'read_doc', arguments: { page } });
+      assert.equal(r.isError, true, page);
+      assert.equal(r.content[0].text, 'read_doc reads pages under nue/, shared/, legal/ only.', page);
+    }
+    assert.equal(docsAsked.length, 0, 'a refused page is never fetched');
+    const r = await c.callTool({ name: 'read_doc', arguments: { page: 'legal/none' } });
+    assert.equal(r.isError, true);
+    assert.match(r.content[0].text, /^No page legal\/none\./);
+    await c.close();
+  } finally { await m.close(); }
+});
+
+test('docs: a product tool of the same name wins; docs: false turns them off; the product\'s instructions come first', async () => {
+  let m = await mini({ docs: 'nue', fetch: docsFetch, tools: [own('search_docs')], instructions: 'Own words.' });
+  try {
+    const c = await m.connect(docsKeys.read, 'org1');
+    assert.deepEqual((await c.listTools()).tools.map((t) => t.name), ['search_docs', 'read_doc']);
+    assert.equal((await c.callTool({ name: 'search_docs', arguments: {} })).content[0].text, 'own search_docs');
+    assert.equal(c.getInstructions(), 'Own words.', 'no line for a pair the kit no longer gives whole');
+    await c.close();
+  } finally { await m.close(); }
+  m = await mini({ docs: 'nue', fetch: docsFetch, tools: [own('mine')], instructions: async (caller) => 'Own words for ' + caller.scope + '.' });
+  try {
+    const c = await m.connect(docsKeys.read, 'org1');
+    assert.equal(c.getInstructions(), 'Own words for org1.\n\n' + LINE);
+    await c.close();
+  } finally { await m.close(); }
+  m = await mini({ docs: false, fetch: docsFetch, tools: [own('mine')], instructions: 'Own words.' });
+  try {
+    const c = await m.connect(docsKeys.read, 'org1');
+    assert.deepEqual((await c.listTools()).tools.map((t) => t.name), ['mine']);
+    assert.equal(c.getInstructions(), 'Own words.');
+    await c.close();
+  } finally { await m.close(); }
+  m = await mini({ docs: undefined, fetch: docsFetch, tools: [] });
+  try {
+    const c = await m.connect(docsKeys.read, 'org1');
+    assert.deepEqual((await c.listTools()).tools.map((t) => t.name), ['search_docs', 'read_doc'], 'omitted: the shared pages only');
+    assert.equal(c.getInstructions(), 'search_docs and read_doc find and read GateIron\'s shared and legal docs.');
+    const r = await c.callTool({ name: 'read_doc', arguments: { page: 'nue/help' } });
+    assert.equal(r.isError, true, 'no product section to read');
+    await c.close();
+  } finally { await m.close(); }
+  assert.throws(() => createAgents({ gateiron: gi, clientId: 'tst', clientSecret: 'secret', mcp: site + '/_api/mcp/{scope}', siteApi: site + '/gateiron',
+    name: 'X', version: '1', levels: ['read'], tools: [], docs: 'Not A Key', grantable: async () => ({ scopes: [] }) }), /docs must be a section key/);
 });
