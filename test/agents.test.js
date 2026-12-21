@@ -16,6 +16,9 @@ let site = '';         // the site's origin
 const feed = [];       // agent events
 const usedReports = [];
 const agents = new Map();
+let force410 = false;  // every feed read answers 410
+let feedReads = 0;
+const changed = [];    // what onChange heard
 
 const jwt = (claims, typ, key = privateKey, kid = KID) => {
   const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -35,8 +38,9 @@ const giServer = http.createServer((req, res) => {
   if (u.pathname === '/oauth/jwks') { return send(200, { keys: [Object.assign(publicKey.export({ format: 'jwk' }), { kid: KID, use: 'sig', alg: 'RS256' })] }); }
   if (req.headers.authorization !== 'Basic ' + Buffer.from('tst:secret').toString('base64')) { return send(401, { error: 'no' }); }
   if (u.pathname === '/api/v1/changes') {
+    feedReads++;
     const after = u.searchParams.get('after');
-    if (after.length > 10) { return send(410, { resync: true, next: feed.length }); }
+    if (force410 || after.length > 10) { return send(410, { resync: true, next: feed.length }); }
     const events = feed.slice(Number(after));
     return send(200, { events, next: feed.length });
   }
@@ -72,7 +76,7 @@ test.before(async () => {
   site = 'http://127.0.0.1:' + siteServer.address().port;
   kit = createAgents({
     gateiron: gi, clientId: 'tst', clientSecret: 'secret', mcp: site + '/_api/mcp/{scope}', siteApi: site + '/gateiron',
-    name: 'Test Site', version: '1.0.0', levels: ['read', 'write'], log: () => {},
+    name: 'Test Site', version: '1.0.0', levels: ['read', 'write'], log: () => {}, onChange: (a) => changed.push(a),
     grantable: async (sub) => ({ scopes: [{ key: 'org1', kind: 'org', short: 'Org', name: 'Org', levels: sub === 'sub-ada' ? ['read', 'write'] : [], admin: false }] }),
     tools: [
       { name: 'whoami', title: 'Who Am I', description: 'The caller.', readOnly: true, run: (args, c) => { calls.push(c); return { sub: c.sub, level: c.level, scope: c.scope, agent: c.agent.id }; },
@@ -89,6 +93,10 @@ const connect = async (token, { scope = 'org1', modern = false } = {}) => {
   await c.connect(new StreamableHTTPClientTransport(new URL(site + '/_api/mcp/' + scope), { requestInit: { headers: { authorization: 'Bearer ' + token } } }));
   return c;
 };
+const META = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientInfo': { name: 't', version: '1' }, 'io.modelcontextprotocol/clientCapabilities': {} };
+const listen = (key, signal) => fetch(site + '/_api/mcp/org1', { method: 'POST', signal, headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
+  authorization: 'Bearer ' + key, 'mcp-protocol-version': '2026-07-28', 'mcp-method': 'subscriptions/listen' },
+  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'subscriptions/listen', params: { _meta: META, notifications: { toolsListChanged: true } } }) });
 const post = (path, headers, body) => fetch(site + path, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, headers), body: JSON.stringify(body || {}) });
 
 test('each scope address serves its protected resource metadata, naming GateIron', async () => {
@@ -194,4 +202,67 @@ test('Last Used goes to GateIron in one report', async () => {
   assert.ok(usedReports[0].agents.some((a) => a.id === 'a-write' && !Number.isNaN(Date.parse(a.at))));
   await kit.sendUsed();
   assert.equal(usedReports.length, 1, 'nothing new, nothing sent');
+});
+
+test('a subscription streams, and one the client leaves frees its place: after 1,100 left, a new one still opens', async () => {
+  const c = new Client({ name: 'test', version: '1' }, { versionNegotiation: { mode: { pin: '2026-07-28' } }, listChanged: { tools: { onChanged: () => {} } } });
+  const t0 = Date.now();
+  await c.connect(new StreamableHTTPClientTransport(new URL(site + '/_api/mcp/org1'), { requestInit: { headers: { authorization: 'Bearer ' + writeKey } } }), { timeout: 5000 });
+  assert.ok(Date.now() - t0 < 2000, 'a client that listens for tool changes connects at once: ' + (Date.now() - t0) + ' ms');
+  await c.close();
+  for (let i = 0; i < 11; i++) {
+    await Promise.all(Array.from({ length: 100 }, async () => {
+      const gone = new AbortController();
+      const r = await listen(writeKey, gone.signal);
+      const rd = r.body.getReader();
+      await rd.read();
+      gone.abort();
+      await rd.cancel().catch(() => {});
+    }));
+  }
+  const gone = new AbortController();
+  const r = await listen(writeKey, AbortSignal.any([gone.signal, AbortSignal.timeout(3000)]));
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'text/event-stream');
+  const first = Buffer.from((await r.body.getReader().read()).value || []).toString();
+  assert.doesNotMatch(first, /limit/i, 'no "Subscription limit reached": ' + first.slice(0, 120));
+  gone.abort();
+});
+
+test('an address the site\'s router would not take as the MCP path goes to the site', async () => {
+  for (const path of ['/_api/x/../mcp/org1', '//evil/_api/mcp/org1', '/.well-known/oauth-protected-resource/_api/x/../mcp/org1']) {
+    const res = await new Promise((resolve) => {
+      const q = http.request(site + '/', { method: path.startsWith('/.well') ? 'GET' : 'POST', path, headers: { authorization: 'Bearer ' + writeKey, 'content-type': 'application/json' } }, resolve);
+      q.end('{}');
+    });
+    let body = ''; for await (const c of res) { body += c; }
+    assert.equal(body, 'site', path);
+  }
+});
+
+test('a resync that finds an agent gone tells onChange it was removed; a feed that keeps answering 410 stops', async () => {
+  agents.delete('a-other');
+  changed.length = 0;
+  force410 = true;
+  feedReads = 0;
+  await assert.rejects(kit.poll());
+  force410 = false;
+  assert.ok(feedReads <= 4, 'one resync, then an error: ' + feedReads + ' reads');
+  const gone = changed.filter((a) => a.id === 'a-other');
+  assert.ok(gone.length && gone[gone.length - 1].removedAt, 'onChange heard the removal');
+  assert.ok(!kit.list().some((a) => a.id === 'a-other'));
+});
+
+test('while GateIron cannot be reached, a good key or token gets 503, not a sign-in challenge', async () => {
+  const down = createAgents({ gateiron: 'http://127.0.0.1:1', clientId: 'tst', clientSecret: 'secret', mcp: site + '/_api/mcp/{scope}', siteApi: site + '/gateiron',
+    name: 'Down', version: '1', levels: ['read'], log: () => {}, grantable: async () => ({ scopes: [] }), tools: [{ name: 'x', title: 'X', description: 'x', readOnly: true, run: () => 'x' }] });
+  const srv = http.createServer((req, res) => down.handler(req, res));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const at = 'http://127.0.0.1:' + srv.address().port;
+  try {
+    const r = await fetch(at + '/_api/mcp/org1', { method: 'POST', headers: { authorization: 'Bearer ' + writeKey, 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(r.status, 503);
+    assert.equal(r.headers.get('retry-after'), '30');
+    assert.equal(r.headers.get('www-authenticate'), null);
+  } finally { await down.stop(); srv.close(); }
 });
