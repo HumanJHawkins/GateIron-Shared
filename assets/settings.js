@@ -58,7 +58,7 @@
     savedText: 'Saved',
     failedText: 'Could not save',
     failedRowText: 'Could not save. Try again.',
-    accountLabel: 'Manage your GateIron account',
+    accountLabel: 'GateIron Account',
     modeLabel: 'Applies as'
   };
   var TYPES = ['switch', 'radio', 'select', 'number', 'range', 'text', 'action'];

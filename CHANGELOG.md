@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.49.0 — 2026-12-21
+
+- `settings`: the account link reads GateIron Account (`accountLabel`), and the docs give its address as
+  `https://GateIron.com/prefs/account?as=<sub>`; GateIron.com's old `/profile?as=` answers 301 there (GN-3167).
+- The contracts moved from README into `docs/`, published at https://GateIron.com/docs/gateiron-shared (GN-3136).
+
 ## 0.48.1 — 2026-12-20
 
 - `agents`: a response streams, and a stream the client leaves ends, so `subscriptions/listen` never holds a place

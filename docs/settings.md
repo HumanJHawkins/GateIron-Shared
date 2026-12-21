@@ -7,7 +7,7 @@ category beside it, and below 48rem the categories as a list that opens one at a
 ```js
 const { settingsHtml } = require('gateiron-shared/settings');   // in a page: GateIronSettings.settingsHtml
 settingsHtml({
-  accountHref: 'https://GateIron.com/profile?as=' + encodeURIComponent(sub),
+  accountHref: 'https://GateIron.com/prefs/account?as=' + encodeURIComponent(sub),
   categories: [{ id: 'words', label: 'Words', rows: [
     { id: 'level', label: 'Reading level', description: 'Grade of the words served', type: 'select',
       value: 6, default: 8, options: [{ value: 6, label: 'Grade 6' }, { value: 8, label: 'Grade 8' }],
@@ -50,11 +50,11 @@ on load, and `GateIronSettings.wire(el)` wires one added later.
   A page opened with `start` passes `start: GateIronSettings.openCategory(old)` (`''` once Back has
   left the category, which keeps it a panel at its overview) and
   `query: old.querySelector('[data-gi-settings-search]').value` to the new one.
-- `accountHref` adds "Manage your GateIron account": GateIron.com's profile, as the tab's account
+- `accountHref` adds "GateIron Account": GateIron.com's Account page, as the tab's account
   (`?as=<sub>`), for everything about the account itself. A site's page holds only its own settings.
 - The words are options, with these defaults: `title` Preferences, `searchLabel` Search preferences,
   `navLabel` Categories, `emptyText` No preferences match, `resetLabel` Reset, `modifiedLabel` Modified,
-  `savedText` Saved, `failedText` Could not save, `failedRowText` Could not save. Try again. (shown under a row whose save failed), `accountLabel` Manage your GateIron account,
+  `savedText` Saved, `failedText` Could not save, `failedRowText` Could not save. Try again. (shown under a row whose save failed), `accountLabel` GateIron Account,
   `backLabel` the title.
 - `settings.css` lists its custom properties at its top.
 - A `text` row is a text box (`maxLength`), or with `multiline` a text area; it is sent when it loses focus.
