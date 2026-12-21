@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.51.0 — 2026-12-21
+
+- `agents`: every caller gets `search_docs` and `read_doc` over the product's public docs (the new `docs` option,
+  the product's section key on GateIron.com/docs), then `shared/` and `legal/`, and a line in the instructions
+  naming them. `docs: false` turns them off.
+
 ## 0.50.0 — 2026-12-21
 
 - `agents` (GN-3197): `tools` may be `async (caller) => Tool[]`, called for each request, and the new `instructions`

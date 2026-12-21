@@ -39,11 +39,65 @@ const keyShape = (k) => /^gia_[A-Za-z0-9_-]{43}[0-9a-f]{8}$/.test(k) && zlib.crc
 /** A message the agent should read: a tool that throws one answers it as the tool's error. Any other throw is logged. */
 class ToolError extends Error {}
 
+// THE DOCS TOOLS: the product's section of GateIron.com/docs, then shared/ and legal/, public pages only.
+const DOCS_LIMIT = 8;
+/** The sections the docs tools read, the product's first; none when `docs` is false. @param {any} opts */
+function docsSites(opts) {
+  if (opts.docs === false) { return []; }
+  if (opts.docs !== undefined && !/^[a-z0-9-]{1,64}$/.test(opts.docs)) { throw new Error('createAgents: docs must be a section key such as nothangman, or false'); }
+  return [...new Set([opts.docs, 'shared', 'legal'].filter(Boolean))];
+}
+/** @param {any} opts */
+const docsLine = (opts) => 'search_docs and read_doc find and read ' + (opts.docs ? opts.name + '\'s docs and ' : '') + 'GateIron\'s shared and legal docs.';
+/** @param {any} opts @param {typeof fetch} f @returns {Tool[]} */
+function docsToolsFor(opts, f) {
+  const sites = docsSites(opts);
+  if (!sites.length) { return []; }
+  const base = String(opts.gateiron).replace(/\/+$/, '') + '/docs/v1';
+  const get = (url) => f(url, { signal: AbortSignal.timeout(10000) });
+  const list = sites.map((s) => s + '/').join(', ');
+  return [
+    { name: 'search_docs', title: 'Search Docs', readOnly: true, idempotent: true,
+      description: 'Finds the sections of the docs (' + list + ') that answer a question. Each result names its page and section for read_doc.',
+      input: { type: 'object', properties: { query: { type: 'string', description: 'Words or names to find.' } }, required: ['query'] },
+      run: async ({ query }) => {
+        const q = String(query || '').trim();
+        if (!q) { throw new ToolError('Give a query.'); }
+        const found = await Promise.all(sites.map(async (site) => {
+          const r = await get(base + '/search?q=' + encodeURIComponent(q) + '&site=' + site + '&limit=' + DOCS_LIMIT);
+          const body = await r.json().catch(() => null);
+          // A section with no public pages yet answers 400 "No site …".
+          if (r.status === 400 && body && /^No site /.test(String(body.error))) { return []; }
+          if (!r.ok || !body) { throw new Error('docs search ' + site + ': ' + r.status); }
+          return body.results || [];
+        }));
+        const seen = new Set();
+        const results = found.flat().filter((x) => { const k = x.page + '#' + (x.section || ''); return !seen.has(k) && seen.add(k); });
+        return { results: results.slice(0, DOCS_LIMIT) };
+      } },
+    { name: 'read_doc', title: 'Read Doc', readOnly: true, idempotent: true,
+      description: 'Reads a page of the docs (' + list + ') as Markdown, or one section of it.',
+      input: { type: 'object', properties: { page: { type: 'string', description: 'The page, as search_docs names it, such as shared/agents-for-products.' },
+        section: { type: 'string', description: 'A section of the page, as search_docs names it.' } }, required: ['page'] },
+      run: async ({ page, section }) => {
+        const p = String(page || '').toLowerCase().replace(/^\/+|\/+$/g, '');
+        const parts = p.split('/');
+        if (!/^[a-z0-9-]+\/[a-z0-9._/-]+$/.test(p) || !sites.includes(parts[0]) || parts.some((x) => x === '.' || x === '..')) {
+          throw new ToolError('read_doc reads pages under ' + list + ' only.');
+        }
+        const r = await get(base + '/pages/' + p + (section ? '?section=' + encodeURIComponent(String(section)) : ''));
+        if (r.status === 404) { const b = await r.json().catch(() => null); throw new ToolError((b && b.error) || 'No page ' + p + '.'); }
+        if (!r.ok) { throw new Error('docs page ' + p + ': ' + r.status); }
+        return await r.text();
+      } },
+  ];
+}
+
 /**
  * @param {{ gateiron: string, clientId: string, clientSecret: string, mcp: string, siteApi: string, name: string,
  *   version: string, levels: string[], tools: Tool[] | ((caller: Caller) => Tool[] | Promise<Tool[]>),
  *   instructions?: string | ((caller: Caller) => string | null | undefined | Promise<string | null | undefined>),
- *   grantable: (sub: string) => Promise<{ scopes: any[] }>,
+ *   docs?: string | false, grantable: (sub: string) => Promise<{ scopes: any[] }>,
  *   onChange?: (agent: Agent) => any, origins?: string[], issuer?: string, fetch?: typeof fetch, pollMs?: number,
  *   log?: (msg: string) => void }} opts
  */
@@ -74,10 +128,17 @@ function createAgents(opts) {
     return tools;
   };
   if (typeof opts.tools !== 'function') { checkTools(opts.tools); }
-  const toolsFor = async (/** @type {Caller} */ caller) => (typeof opts.tools === 'function' ? checkTools(await opts.tools(caller)) : opts.tools);
-  const instructionsFor = async (/** @type {Caller} */ caller) => {
+  const docsTools = docsToolsFor(opts, f);
+  // The product's tools, then the kit's docs tools whose names the product's do not already use.
+  const toolsFor = async (/** @type {Caller} */ caller) => {
+    const own = typeof opts.tools === 'function' ? checkTools(await opts.tools(caller)) : opts.tools;
+    return own.concat(docsTools.filter((d) => !own.some((t) => t.name === d.name)));
+  };
+  const instructionsFor = async (/** @type {Caller} */ caller, /** @type {Tool[]} */ tools) => {
     const i = typeof opts.instructions === 'function' ? await opts.instructions(caller) : opts.instructions;
-    return i ? String(i) : undefined;
+    const own = i ? String(i) : '';
+    const line = docsTools.length && docsTools.every((d) => tools.includes(d)) ? docsLine(opts) : '';
+    return [own, line].filter(Boolean).join('\n\n') || undefined;
   };
 
   /** The scope key a path names, or null. */
@@ -200,7 +261,8 @@ function createAgents(opts) {
   const sdk = require('@modelcontextprotocol/server');
   const errorResult = (text) => ({ content: [{ type: 'text', text }], isError: true });
   async function serverFor(/** @type {Caller} */ caller) {
-    const [tools, instructions] = await Promise.all([toolsFor(caller), instructionsFor(caller)]);
+    const tools = await toolsFor(caller);
+    const instructions = await instructionsFor(caller, tools);
     // tools declared up front: a caller with no tools lists none, rather than finding tools/list missing.
     const server = new sdk.McpServer({ name: opts.name, version: opts.version }, { capabilities: { tools: {} }, instructions });
     for (const t of tools) {
