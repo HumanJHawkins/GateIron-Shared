@@ -1,7 +1,7 @@
 # One account per tab
 
 A browser holds several accounts and each tab acts as its own (GateIron.com
-docs/SIGN-IN-FOR-PRODUCTS.md, "Several accounts on one browser"). The site mints
+docs/shared/SIGN-IN-FOR-PRODUCTS.md, "Several accounts on one browser"). The site mints
 an opaque key per browser and account and keeps the list in two readable cookies
 (the keys signed in here; the keys signed out here). Where the accounts are kept,
 how many (GateIron's are 5), and what a sign-in or sign-out writes stay the

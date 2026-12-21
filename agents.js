@@ -1,5 +1,5 @@
 'use strict';
-// AI AGENTS ON A GATEIRON SITE: the site's side of GateIron.com's docs/AGENTS-FOR-PRODUCTS.md in one piece. GateIron
+// AI AGENTS ON A GATEIRON SITE: the site's side of GateIron.com's docs/shared/AGENTS-FOR-PRODUCTS.md in one piece. GateIron
 // issues every agent; this checks each call's key or token, keeps the site's copy of its agents from the change feed,
 // answers GateIron's questions, reports Last Used and serves the MCP endpoint (the official SDK, both protocol eras,
 // stateless). The site gives its tools and says who may give what. An agent acts as its maker, at the level the

@@ -2,7 +2,7 @@
 
 `gateiron-shared/sync` keeps GateIron's organizations, members, product roles, classes and enrollments for the
 organizations linked to a site's product in the site's own Postgres, and caches people's preferences, so the site
-reads them locally and keeps working while GateIron is down. GateIron.com's `docs/ORGS-AND-PREFERENCES.md` is the
+reads them locally and keeps working while GateIron is down. GateIron.com's `docs/shared/ORGS-AND-PREFERENCES.md` is the
 contract. Node's built-ins only; the site passes its Postgres client.
 
 ```js

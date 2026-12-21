@@ -1,5 +1,5 @@
 'use strict';
-// A SITE'S COPY OF GATEIRON'S ORGANIZATIONS AND PREFERENCES (GateIron.com docs/ORGS-AND-PREFERENCES.md, "The Change
+// A SITE'S COPY OF GATEIRON'S ORGANIZATIONS AND PREFERENCES (GateIron.com docs/shared/ORGS-AND-PREFERENCES.md, "The Change
 // Feed" and "The Site's Copy"). The gi_* tables in the site's own Postgres follow GateIron's change feed: events are
 // applied in seq order with the cursor saved in the same transaction, a 410 or a first start rebuilds from snapshots,
 // and a nightly reconciliation repairs drift. A person's preferences are prefs.js's cache, stored in gi_pref_cache

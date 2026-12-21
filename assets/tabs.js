@@ -1,4 +1,4 @@
-// ONE ACCOUNT PER TAB, the browser half (GateIron.com docs/SIGN-IN-FOR-PRODUCTS.md, "Several accounts on one browser";
+// ONE ACCOUNT PER TAB, the browser half (GateIron.com docs/shared/SIGN-IN-FOR-PRODUCTS.md, "Several accounts on one browser";
 // the server half is gateiron-shared/tabs).
 //
 // The tab's account is in its address, /u/<key>/, and the page's <base href> (the server's pathTab) makes every
