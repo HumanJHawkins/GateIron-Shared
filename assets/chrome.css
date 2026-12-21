@@ -523,6 +523,8 @@
 
 /* Holds the bar's height while a client script fills it. */
 .gi-account-slot { display: flex; align-items: center; min-height: var(--gi-avatar-size); }
+/* Until the chip fills in, the slot holds its place, so menu.js measures the bar as it will be and the page does not jump. */
+.gi-account-slot:empty { min-width: var(--gi-avatar-size); }
 
 .gi-account-menu {
   position: absolute;
