@@ -658,7 +658,7 @@ separately for each kind of pointer so a change on a phone never changes the des
 | `ui.densityMouse` | Density with a Mouse | `compact` |
 
 Each is `cozy`, `medium` or `compact` (Cozy, Medium, Compact), scope `person`, no per-site value.
-GateIron.com holds them (Preferences > You, and the account menu); a site reads them with the
+GateIron.com holds them (Preferences > Display); a site reads them with the
 person's other preferences (`prefs.get(sub)` in `gateiron-shared/prefs` or `sync`: `values['ui.densityTouch'].value`)
 and writes them with `prefs.set(sub, { set: { 'ui.densityMouse': 'medium' } })`, never with `here`.
 Signed out there is no value and no control, and nothing is stored in the browser: each pointer's
@@ -689,17 +689,6 @@ without `defer`, picks the one for the pointer in use before the first paint, wr
 - `GateIronDensity.get()` is the density shown, `pointer()` is `touch` or `mouse`, and
   `set(value, pointer)` changes it live (a site's own Preferences page calls it after a save).
 - Without the script, `chrome.css` falls back to Compact for a mouse and Cozy otherwise.
-
-### The account menu's control
-
-`topBar({ account: { density: { saveUrl } } })` (or `fillAccount`) puts Cozy, Medium and Compact,
-under the label for the pointer in use, above the site's own menu items. A press changes the page at
-once and sends `PATCH <saveUrl>` with `{ "ns": "ui", "set": { "ui.densityMouse": "medium" } }`
-(same-origin, JSON); the site's handler passes `set` to `prefs.set` for the signed-in person and
-answers 2xx. A failed save puts the page back and shows "Saving your density failed." Every press
-also fires `gi-density` on `document` (`detail: { pointer, key, value }`) for a site that saves it
-another way and passes no `saveUrl`. `density: true` shows the control with no save. Show it only to a
-signed-in person.
 
 ### The tokens
 
@@ -807,16 +796,14 @@ Medium step 3 and Cozy step 4. The lab moves control text; on a coarse pointer a
 
 1. Signed in, the page's `<html>` carries `data-gi-density-touch` and `data-gi-density-mouse` from
    the person's preferences, and loads `density.js` in `<head>`; signed out it carries neither.
-2. The account menu shows the Density control (`account.density` with a `saveUrl`), and a press
-   saves through `prefs.set`. A change on a phone (touch) leaves the mouse value alone.
-3. The site's Preferences page, if it has its own, follows a change at once (`GateIronDensity.set`).
-4. Every hard-coded padding, gap or row height on a form, table, list or toolbar reads a token above.
-5. At Compact on a 1440px window, the page's main list or table shows a row per line, with its second
+2. The site's Preferences page, if it has its own, follows a change at once (`GateIronDensity.set`).
+3. Every hard-coded padding, gap or row height on a form, table, list or toolbar reads a token above.
+4. At Compact on a 1440px window, the page's main list or table shows a row per line, with its second
    line beside (`.gi-sub`) and its actions in the row.
-6. At Cozy on a 390px window under touch, every button, field and menu item is at least 44px tall.
-7. No text changes size between densities; no input's text is under 16px.
-8. Nothing needs hover to be found.
-9. Screenshot each main page at 1440 and 390 wide at Cozy and at Compact, and compare.
+5. At Cozy on a 390px window under touch, every button, field and menu item is at least 44px tall.
+6. No text changes size between densities; no input's text is under 16px.
+7. Nothing needs hover to be found.
+8. Screenshot each main page at 1440 and 390 wide at Cozy and at Compact, and compare.
 
 ## Bar and footer sizes
 

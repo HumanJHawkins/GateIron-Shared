@@ -581,20 +581,6 @@
 .gi-account-switch .gi-account-state { display: block; font-size: 0.78rem; color: var(--text-muted); }
 .gi-account-menu .gi-account-remove { flex: none; width: auto; padding: 0.3rem 0.45rem; font-size: 0.8rem; color: var(--text-muted); }
 .gi-account-menu .gi-account-more { font-size: 0.85rem; color: var(--text-muted); }
-/* Density (density.js): the label for the pointer in use, and its three buttons side by side. */
-.gi-account-density { padding: 0.3rem 0.6rem 0.2rem; }
-.gi-account-density-label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.3rem; }
-:root[data-gi-pointer="mouse"] [data-gi-density-for="touch"], :root:not([data-gi-pointer="mouse"]) [data-gi-density-for="mouse"] { display: none; }
-.gi-account-density-choices { display: flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--surface-2); }
-.gi-account-menu .gi-account-density-choices button {
-  flex: 1 1 0; width: auto; text-align: center; padding: 0.3rem 0.4rem; border-radius: var(--radius-pill); font-size: 0.85rem; white-space: nowrap;
-}
-.gi-account-menu .gi-account-density-choices button[aria-checked="true"] { background: var(--accent); color: var(--accent-on); font-weight: 600; }
-.gi-account-menu .gi-account-density-choices button[aria-checked="true"]:hover { background: var(--accent-hover); }
-.gi-account-density-status { display: block; margin-top: 0.3rem; font-size: 0.82rem; color: var(--urgent); }
-.gi-account-density-status[hidden] { display: none; }
-/* Without density.js the buttons would do nothing. */
-:root:not([data-gi-pointer]) .gi-account-density, :root:not([data-gi-pointer]) .gi-account-density + .gi-account-rule { display: none; }
 .gi-account-list.gi-account-all { max-height: min(20rem, 55vh); overflow-y: auto; overscroll-behavior: contain; }
 
 /* ---------------- buttons ----------------

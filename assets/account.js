@@ -104,28 +104,6 @@
     });
   }
 
-  // THE DENSITY (density.js): the person's Cozy, Medium or Compact for the pointer in use, changed and saved from the
-  // menu. `account.density` is true, or { saveUrl, labels: { touch, mouse }, choices: { cozy, medium, compact }, failed }.
-  var DENSITY_LABELS = { touch: 'Density on Touch Screens', mouse: 'Density with a Mouse' };
-  var DENSITY_CHOICES = { cozy: 'Cozy', medium: 'Medium', compact: 'Compact' };
-  function densityHtml(d) {
-    var o = d === true ? {} : d;
-    var labels = o.labels || {};
-    var choices = o.choices || {};
-    var save = o.saveUrl ? ' data-gi-density-save="' + esc(o.saveUrl) + '"' : '';
-    return '<div class="gi-account-density" data-gi-density-control' + save + '>'
-      + '<span class="gi-account-density-label" id="gi-density-label">'
-      + '<span data-gi-density-for="touch">' + esc(labels.touch || DENSITY_LABELS.touch) + '</span>'
-      + '<span data-gi-density-for="mouse">' + esc(labels.mouse || DENSITY_LABELS.mouse) + '</span></span>'
-      + '<span class="gi-account-density-choices" role="radiogroup" aria-labelledby="gi-density-label">'
-      + ['cozy', 'medium', 'compact'].map(function (v) {
-        return '<button type="button" role="radio" aria-checked="false" data-gi-density-choice="' + v + '">' + esc(choices[v] || DENSITY_CHOICES[v]) + '</button>';
-      }).join('')
-      + '</span>'
-      + '<span class="gi-account-density-status" data-gi-density-status role="status" hidden>' + esc(o.failed || 'Saving your density failed.') + '</span>'
-      + '</div><hr class="gi-account-rule">';
-  }
-
   /**
    * The chip and its menu for `account`, a sign-in button for `signIn` alone, or with neither the
    * empty slot a client script fills (none if `accountSlot` is false).
@@ -141,8 +119,6 @@
    * More Accounts (`account.moreLabel`) shows the rest. `account.add` is { href, label } for Add
    * another account. Both sit under the address, above `menu`. Pass no `accounts` when there are
    * none: a person with one account sees no switching item.
-   *
-   * `account.density` adds the Density buttons above `menu` (needs density.js; see densityHtml).
    */
   /** @param {import('../chrome.js').AccountOptions} opts @returns {string} */
   function accountHtml(opts) {
@@ -167,7 +143,6 @@
       + '<div class="gi-account-menu">'
       + (account.email ? '<div class="gi-account-meta">' + esc(account.email) + '</div>' : '')
       + accountsHtml(account)
-      + (account.density ? densityHtml(account.density) : '')
       + menu
       + '</div>'
       + '</details>';

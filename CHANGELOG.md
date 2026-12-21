@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.47.0 — 2026-12-20
+
+- The account menu no longer has a Density control (GN-3165): density is set in Preferences alone. `account.density`
+  is ignored, and density.js no longer handles `[data-gi-density-choice]` buttons or fires `gi-density`. A site that
+  passed `account.density` can drop it and the save route behind it.
+
 ## 0.46.0 — 2026-12-20
 
 - `watchAccount({ onChange(me) })`: called in place of the reload when the tab's account signs out (`me` null) or
