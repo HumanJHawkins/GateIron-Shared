@@ -203,7 +203,7 @@
 }
 
 /* ---------------- density ----------------
-   Cozy, Medium or Compact (README, Layout and Density): density.js puts the one that applies on
+   Cozy, Medium or Compact (docs/density.md): density.js puts the one that applies on
    <html data-gi-density>, from the person's value for the pointer in use (data-gi-density-touch, -mouse) or that
    pointer's default. Without the script, Compact where the only pointer is fine and hovers (a mouse or trackpad, no
    touchscreen) and Cozy elsewhere, as SAP Fiori's Cozy and Compact. Text never changes size with the density;
@@ -283,7 +283,7 @@
   }
 }
 
-/* THE DENSITY LAB (README, The Density Lab): seven steps from far too tight (lab1) to far too loose (lab7), for an
+/* THE DENSITY LAB (docs/density.md, The Density Lab): seven steps from far too tight (lab1) to far too loose (lab7), for an
    admin to pick where Compact, Medium and Cozy sit. density.js puts one on <html data-gi-density> in the browser that
    chose it (GateIronDensity.lab). Compact is near lab2, Medium lab3, Cozy lab4. */
 :root[data-gi-density="lab1"] {

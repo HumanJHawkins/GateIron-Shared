@@ -1,0 +1,51 @@
+# AI agents
+
+`gateiron-shared/agents` is a site's whole side of GateIron.com's `docs/AGENTS-FOR-PRODUCTS.md`: it checks every
+agent's key or token, keeps the site's agents in memory from GateIron's change feed, answers GateIron's
+who-may-give-what question, reports Last Used, and serves the MCP endpoint at each scope's address through the
+official MCP SDK, to clients of the 2026-07-28 revision and of the 2025 revisions alike. The site gives its tools
+and says who may give what; it stores nothing. Node 22.2 or later.
+
+An agent acts as its maker, at the level the maker gave it, in one scope: a tool gets `caller.sub` (the maker's
+GateIron sub) and runs as that person, never above `caller.level`. `caller.agent` says it is an AI and which one,
+for logs and debugging.
+
+```js
+const { createAgents, ToolError } = require('gateiron-shared/agents');
+const agents = createAgents({
+  gateiron: 'https://GateIron.com', clientId, clientSecret,
+  mcp: 'https://NotHangman.com/api/mcp/{scope}',     // the manifest's agents.mcp
+  siteApi: 'https://NotHangman.com/gateiron',         // the address registered with --site-api
+  name: 'NotHangman', version: pkg.version,
+  levels: ['read', 'write'],                          // the manifest's levels, least first
+  grantable: async (sub) => ({ scopes: [{ key: 'u-' + sub, kind: 'person', short: username, name: 'Just You', levels: ['read', 'write'] }] }),
+  tools: [
+    { name: 'list_builds', title: 'List Builds', description: 'The person\'s saved builds.', readOnly: true,
+      run: async (args, caller) => listBuilds(caller.sub) },
+    { name: 'save_build', title: 'Save Build', description: 'Saves a build.', level: 'write',
+      input: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+      run: async ({ name }, caller) => {
+        if (!name.trim()) { throw new ToolError('A build needs a name.'); }
+        return saveBuild(caller.sub, name);
+      } },
+  ],
+});
+agents.start();                                       // reads the agents and the feed; reports Last Used each minute
+app.use(agents.handler);
+app.post('/gateiron/changed', (req, res) => { agents.ping(); res.status(204).end(); });   // beside the site's own reader
+```
+
+- `handler` serves `POST` (and the SDK's answers to `GET` and `DELETE`) at every address the `mcp` pattern makes,
+  `GET /.well-known/oauth-protected-resource/<that path>`, and `POST <siteApi>/agents/grantable`; anything else goes
+  to `next()`. A call with no key or a bad one gets 401 with the metadata's address; a call with an `Origin` other
+  than the site's (or `opts.origins`) gets 403.
+- A tool: `name` (64 characters at most, `A-Z a-z 0-9 _ . -`), `title`, `description`, `input` and `output` as JSON
+  Schema, `level` (the lowest level that sees it; none for every level), `readOnly`, `destructive` (true unless
+  `readOnly` or set false), `idempotent`, `openWorld`, and `run(args, caller)`. A string answers as text; anything
+  else as JSON, and as `structuredContent` when `output` is given. A `ToolError` answers its message to the agent;
+  any other throw is logged and answers "<name> failed."
+- `grantable(sub)` answers the scopes GateIron may offer that person, as the contract's What the Site Answers says.
+- `onChange(agent)` is called for every agent loaded or changed, for a site that keeps its own record of each one.
+- `issuer` is GateIron's token issuer, `<gateiron's origin>/oauth` unless given (a test copy whose address differs).
+- `list()` the live agents, `address(scope)` a scope's MCP address, `remove(id)` removes an agent at GateIron (its
+  maker left the scope), `poll()` reads the feed now, `stop()` stops and sends the last Last Used.

@@ -1,4 +1,4 @@
-// THE FORM RULES (README, Forms), one file for both sides. On the server, require('gateiron-shared/forms')
+// THE FORM RULES (docs/forms.md), one file for both sides. On the server, require('gateiron-shared/forms')
 // gives validEmail(), the one test of an address. In a page, a form marked data-submit-gate keeps its
 // submit buttons disabled until every required field is filled and valid; an email field is checked
 // with validEmail(), and a bad address is flagged, and announced, when the field is left, in the

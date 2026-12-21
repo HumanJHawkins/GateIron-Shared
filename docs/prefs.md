@@ -1,0 +1,30 @@
+# Preferences
+
+`gateiron-shared/prefs` reads and changes a person's GateIron preferences for a site, caches the answers and keeps
+answering from the cache while GateIron is unreachable. It needs no database: give it a key-value store to keep the
+cache across restarts, or none to keep it in memory. Node's built-ins only. A site that keeps GateIron's
+organizations too uses `sync`, whose `prefs` are these.
+
+```js
+const { createPrefs } = require('gateiron-shared/prefs');
+const p = createPrefs({ gateiron: 'https://GateIron.com', clientId, clientSecret, ns: 'nhs', store });
+p.start();                                           // reads the change feed now and every 60 s
+app.post('/gateiron/changed', p.pingHandler);        // <site api>/changed: GateIron's ping, answered 204
+const prefs = await p.prefs.get(sub, { org });       // { version, ns, values: { key: { value, source, lockedBy } } }
+await p.prefs.set(sub, { set: { 'nhs.sound': false }, reset: ['ui.theme'] }, { org });
+await p.stop();
+```
+
+- `store` is `{ get(key), set(key, value) }`, both async; values are JSON and `get` answers `null` for a key never
+  set. One two-column table (a text key, a JSON value) holds it. Without a store, the cache starts empty at each
+  restart, so GateIron unreachable right after one answers everyone the registry's defaults.
+- `get` answers from the cache while the entry is under 10 minutes old and nothing has changed it, else asks
+  GateIron with `If-None-Match`. GateIron unreachable, the cached answer serves; a person never cached gets the
+  registry's defaults for `ui` and the site's keys. A person GateIron will not answer for (404, 403) gets the
+  defaults and loses the cached entry.
+- `set` writes through with `If-Match` and answers the person's new values. It throws when GateIron is unreachable,
+  or with `.status` and `.body` (`{ error, key }`): 412 the cached version is stale (the next `get` fetches it
+  again), 409 enforced, 403 a key or choice the person is too young for, 400 refused.
+- The feed marks a person's entries stale when their preferences or memberships change, and each poll refreshes up
+  to 50 of them; an organization's default or lock makes every entry check again at its next read. `poll()` reads
+  the feed at once. `opts.fetch`, `opts.pollMs` and `opts.log` replace the defaults.

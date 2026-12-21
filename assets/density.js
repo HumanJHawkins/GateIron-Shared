@@ -7,7 +7,7 @@
 //   GateIronDensity.set(value, cls)   a change of the person's value for a class (this one by default)
 //   GateIronDensity.use({ touch, mouse })   the person's values, for a page drawn before they were known
 // The layout for the density goes on <html data-gi-layout>: cards (Cozy), rows (Medium) or tight (Compact).
-// THE LAB (README, The Density Lab): GateIronDensity.lab('lab1'..'lab7') shows that step in this browser alone, in
+// THE LAB (docs/density.md, The Density Lab): GateIronDensity.lab('lab1'..'lab7') shows that step in this browser alone, in
 // place of the person's density, until lab(null); it is kept in localStorage under gi-density-lab.
 (function () {
   'use strict';

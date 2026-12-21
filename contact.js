@@ -60,7 +60,7 @@ function contactForm(opts) {
     + '<h1 class="gi-contact-title">' + esc(o.title || 'What can we do for you?') + '</h1>'
     + (o.lead ? '<p class="gi-contact-lead">' + esc(o.lead) + '</p>' : '')
     + '</div>'
-    // Every field is required, so there are no required marks (README, Forms).
+    // Every field is required, so there are no required marks (docs/forms.md).
     + '<form class="gi-contact-form" action="' + esc(o.action) + '" method="POST" data-submit-gate' + data + '>'
     + field(p + '-name', 'Name', '<input type="text" id="' + p + '-name" name="name" maxlength="' + LIMITS.name + '" required autocomplete="name">')
     + field(p + '-email', 'Email address', '<input type="email" id="' + p + '-email" name="email" maxlength="' + LIMITS.email + '" required autocomplete="email">')
