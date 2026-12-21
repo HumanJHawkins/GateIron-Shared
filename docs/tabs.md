@@ -1,7 +1,7 @@
 # One account per tab
 
-A browser holds several accounts and each tab acts as its own (GateIron.com
-docs/shared/SIGN-IN-FOR-PRODUCTS.md, "Several accounts on one browser"). The site mints
+A browser holds several accounts and each tab acts as its own (GateIron.com/docs/shared/sign-in-for-products,
+Several accounts on one browser). The site mints
 an opaque key per browser and account and keeps the list in two readable cookies
 (the keys signed in here; the keys signed out here). Where the accounts are kept,
 how many (GateIron's are 5), and what a sign-in or sign-out writes stay the
@@ -15,11 +15,8 @@ uses (link, form, `fetch`, XHR, `location.href = 'next'`, `pushState`) carries t
 account with nothing wrapped. A page is under its prefix while the browser holds
 more than one account, or its account is not the default; otherwise under none.
 
-The default is the account a tab naming none is: the one signed in or chosen
-last. When it signs out, in any tab or any site, there is none until another
-signs in or is chosen, and a tab naming none is signed out. No tab falls to
-another account: a tab acting as an account that signs out stays signed out,
-with its Sign In offering the accounts still here.
+Which account a tab naming none is, and what a tab does when its account signs out:
+GateIron.com/docs/shared/sign-in-for-products, Several accounts on one browser. This module builds it.
 
 ## The server
 
