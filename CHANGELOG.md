@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.51.1 — 2026-12-21
+
+- On a narrow screen the page no longer jumps down a line as the account chip fills in: the empty slot holds the chip's
+  width, so the bar is measured as it will be, and a click made as the page loads lands where it was aimed.
+
 ## 0.51.0 — 2026-12-21
 
 - `agents`: every caller gets `search_docs` and `read_doc` over the product's public docs (the new `docs` option,
