@@ -10,6 +10,14 @@ An agent acts as its maker, at the level the maker gave it, in one scope: a tool
 GateIron sub) and runs as that person, never above `caller.level`. `caller.agent` says it is an AI and which one,
 for logs and debugging.
 
+The caller, built for each authenticated request and given to `tools`, `instructions` and every tool's `run`:
+
+- `scope`: the scope key from the address, such as `org1` or `u-<sub>`.
+- `sub`: the maker's GateIron sub.
+- `level`: the agent's level, one of `levels`.
+- `agent`: the site's copy of the agent: `id`, `name`, `serverName`, `scope` (`{ key, kind: 'org' | 'person', short }`),
+  `maker`, `level`, `gen`, `via` (`file` or `app`), `clientName`, `createdAt`.
+
 ```js
 const { createAgents, ToolError } = require('gateiron-shared/agents');
 const agents = createAgents({
@@ -44,6 +52,11 @@ app.post('/gateiron/changed', (req, res) => { agents.ping(); res.status(204).end
   `readOnly` or set false), `idempotent`, `openWorld`, and `run(args, caller)`. A string answers as text; anything
   else as JSON, and as `structuredContent` when `output` is given. A `ToolError` answers its message to the agent;
   any other throw is logged and answers "<name> failed."
+- `tools` is an array, or `async (caller) => Tool[]` called for each request, so the list can follow the scope's
+  settings. Either way a tool above `caller.level` is left out after it, and `tools/list` and `tools/call` see the
+  same list: a call to a tool not in it is refused as unknown.
+- `instructions`, optional: a string, or `async (caller) => string`, sent as `instructions` in the answer to
+  `initialize` (2025 revisions) and `server/discover` (2026-07-28). None sends none.
 - `grantable(sub)` answers the scopes GateIron may offer that person, as the contract's What the Site Answers says.
 - `onChange(agent)` is called for every agent loaded or changed, for a site that keeps its own record of each one.
 - `issuer` is GateIron's token issuer, `<gateiron's origin>/oauth` unless given (a test copy whose address differs).

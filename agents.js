@@ -41,7 +41,9 @@ class ToolError extends Error {}
 
 /**
  * @param {{ gateiron: string, clientId: string, clientSecret: string, mcp: string, siteApi: string, name: string,
- *   version: string, levels: string[], tools: Tool[], grantable: (sub: string) => Promise<{ scopes: any[] }>,
+ *   version: string, levels: string[], tools: Tool[] | ((caller: Caller) => Tool[] | Promise<Tool[]>),
+ *   instructions?: string | ((caller: Caller) => string | null | undefined | Promise<string | null | undefined>),
+ *   grantable: (sub: string) => Promise<{ scopes: any[] }>,
  *   onChange?: (agent: Agent) => any, origins?: string[], issuer?: string, fetch?: typeof fetch, pollMs?: number,
  *   log?: (msg: string) => void }} opts
  */
@@ -63,10 +65,20 @@ function createAgents(opts) {
   const prmPrefix = '/.well-known/oauth-protected-resource';
   const origins = new Set([origin, ...(opts.origins || [])].map((o) => new URL(o).origin));
   const rank = (level) => opts.levels.indexOf(level);
-  for (const t of opts.tools) {
-    if (!/^[A-Za-z0-9_.-]{1,64}$/.test(t.name)) { throw new Error('createAgents: tool name ' + t.name + ' must be 1 to 64 of A-Z a-z 0-9 _ . -'); }
-    if (t.level && rank(t.level) < 0) { throw new Error('createAgents: tool ' + t.name + ' names an unknown level ' + t.level); }
-  }
+  const checkTools = (/** @type {Tool[]} */ tools) => {
+    if (!Array.isArray(tools)) { throw new Error('createAgents: tools must be an array or give one'); }
+    for (const t of tools) {
+      if (!/^[A-Za-z0-9_.-]{1,64}$/.test(t.name)) { throw new Error('createAgents: tool name ' + t.name + ' must be 1 to 64 of A-Z a-z 0-9 _ . -'); }
+      if (t.level && rank(t.level) < 0) { throw new Error('createAgents: tool ' + t.name + ' names an unknown level ' + t.level); }
+    }
+    return tools;
+  };
+  if (typeof opts.tools !== 'function') { checkTools(opts.tools); }
+  const toolsFor = async (/** @type {Caller} */ caller) => (typeof opts.tools === 'function' ? checkTools(await opts.tools(caller)) : opts.tools);
+  const instructionsFor = async (/** @type {Caller} */ caller) => {
+    const i = typeof opts.instructions === 'function' ? await opts.instructions(caller) : opts.instructions;
+    return i ? String(i) : undefined;
+  };
 
   /** The scope key a path names, or null. */
   const scopeOf = (path) => {
@@ -184,12 +196,14 @@ function createAgents(opts) {
     return a && !a.removedAt && a.scope && a.scope.key === scope ? a : null;
   }
 
-  // THE MCP SERVER, built per request for one agent: the tools its level allows.
+  // THE MCP SERVER, built per request for one agent: the caller's tools that its level allows, and its instructions.
   const sdk = require('@modelcontextprotocol/server');
   const errorResult = (text) => ({ content: [{ type: 'text', text }], isError: true });
-  function serverFor(/** @type {Caller} */ caller) {
-    const server = new sdk.McpServer({ name: opts.name, version: opts.version });
-    for (const t of opts.tools) {
+  async function serverFor(/** @type {Caller} */ caller) {
+    const [tools, instructions] = await Promise.all([toolsFor(caller), instructionsFor(caller)]);
+    // tools declared up front: a caller with no tools lists none, rather than finding tools/list missing.
+    const server = new sdk.McpServer({ name: opts.name, version: opts.version }, { capabilities: { tools: {} }, instructions });
+    for (const t of tools) {
       if (t.level && rank(caller.level) < rank(t.level)) { continue; }
       server.registerTool(t.name, {
         title: t.title,

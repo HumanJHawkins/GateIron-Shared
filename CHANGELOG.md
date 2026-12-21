@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.50.0 — 2026-12-21
+
+- `agents` (GN-3197): `tools` may be `async (caller) => Tool[]`, called for each request, and the new `instructions`
+  a string or `async (caller) => string`, sent in `initialize` and `server/discover`. The array form works as before.
+- `agents`: a caller that sees no tools gets an empty `tools/list`, where it used to get Method not found.
+
 ## 0.49.0 — 2026-12-21
 
 - `settings`: the account link reads GateIron Account (`accountLabel`), and the docs give its address as
