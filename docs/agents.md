@@ -64,5 +64,9 @@ app.post('/gateiron/changed', (req, res) => { agents.ping(); res.status(204).end
 - `grantable(sub)` answers the scopes GateIron may offer that person, as the contract's What the Site Answers says.
 - `onChange(agent)` is called for every agent loaded or changed, for a site that keeps its own record of each one.
 - `issuer` is GateIron's token issuer, `<gateiron's origin>/oauth` unless given (a test copy whose address differs).
+- `check(req, scope?)` is the caller of the site's own REST route (`{ agent, sub, level, scope }`), for a `gia_` key or
+  an app sign-in's token in `Authorization: Bearer`, checked as the MCP endpoint checks it, or null; `scope`, when
+  given, must be the agent's. It counts toward Last Used, and throws with `.status` 503 while GateIron cannot be
+  reached and the site holds no copy yet.
 - `list()` the live agents, `address(scope)` a scope's MCP address, `remove(id)` removes an agent at GateIron (its
   maker left the scope), `poll()` reads the feed now, `stop()` stops and sends the last Last Used.

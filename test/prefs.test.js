@@ -112,3 +112,13 @@ test('page(): reduceMotion reduce and full mark the root; system marks nothing',
   assert.ok(page({ title: 't', reduceMotion: 'full', theme: 'dark' }).includes('<html lang="en" data-gi-theme="dark" data-reduce-motion="off">'));
   assert.ok(page({ title: 't', reduceMotion: 'system' }).includes('<html lang="en">'));
 });
+
+test('prefRow: an int the manifest marks as a slider draws as one, with its value beside it (GN-3236)', () => {
+  const vol = { key: 'nhs.site.volume', type: 'int', min: 0, max: 100, control: 'slider', label: 'Volume', default: 70, value: 40, source: 'yours' };
+  const row = prefRow(vol);
+  assert.deepEqual([row.type, row.min, row.max, row.step], ['range', 0, 100, 1]);
+  const html = settingsHtml({ categories: [{ id: 'site', label: 'Site', rows: [row] }] });
+  assert.match(html, /<input type="range" id="[^"]+" value="40" min="0" max="100" step="1">/);
+  assert.match(html, /<output class="gi-settings-range-value"[^>]*>40<\/output>/);
+  assert.equal(prefRow({ ...vol, control: undefined }).type, 'number', 'without the hint it stays a number box');
+});

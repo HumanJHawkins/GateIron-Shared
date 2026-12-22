@@ -295,7 +295,8 @@ test('prefs: cached, served from the cache while GateIron is down, refreshed by 
   await pool.query('UPDATE gi_pref_cache SET stale = true WHERE sub = $1', [p1]);
   v = await sync.prefs.get(p1);
   assert.equal(v.values[NS + '.mail.digest'].value, 'off', 'the cached value while GateIron is down');
-  await assert.rejects(sync.prefs.set(p1, { set: { [NS + '.mail.digest']: 'weekly' } }), 'a write waits for GateIron');
+  const kept = await sync.prefs.set(p1, { set: { [NS + '.mail.digest']: 'weekly' } });
+  assert.deepEqual([kept.pending, kept.values[NS + '.mail.digest'].value], [true, 'weekly'], 'a write is kept until GateIron is back (GN-3238)');
 
   // Someone never seen, while down: the registry's defaults, ui and this product's keys only.
   const fresh = make();
@@ -303,14 +304,16 @@ test('prefs: cached, served from the cache while GateIron is down, refreshed by 
   assert.deepEqual(Object.keys(d.values).sort(), ['nue.mail.digest', 'ui.theme']);
   assert.equal(d.values['ui.theme'].source, 'default');
 
-  // Back: one poll brings the change in.
+  // Back: one poll sends the kept write, made after GateIron's 'daily', and brings the result in.
   gi.down = false;
   await sync.poll();
-  assert.equal(Number((await one("SELECT value FROM gi_sync_state WHERE key = 'cursor'")).value), gi.seq);
   assert.ok(gi.seq >= pending);
+  assert.equal(gi.prefs.get(p1).values[NS + '.mail.digest'].value, 'weekly', 'the kept write reached GateIron');
+  await sync.poll();
+  assert.equal(Number((await one("SELECT value FROM gi_sync_state WHERE key = 'cursor'")).value), gi.seq);
   const row = await one('SELECT body, stale FROM gi_pref_cache WHERE sub = $1', [p1]);
   assert.equal(row.stale, false);
-  assert.equal(row.body.values[NS + '.mail.digest'].value, 'daily');
+  assert.equal(row.body.values[NS + '.mail.digest'].value, 'weekly');
 });
 
 test('prefs.set writes through with If-Match and refreshes the copy; a stale version answers 412', { skip }, async () => {

@@ -3,6 +3,15 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.52.0 — 2026-12-21
+
+- `prefs` and `sync` (GN-3238): `set` while GateIron is unreachable keeps the change with when it was made, answers
+  with it (`pending: true`), and sends it at the next poll or set; GateIron keeps whichever change of a key was made
+  later. It no longer throws for an outage.
+- `agents.check(req, scope?)` (GN-3239): the caller of a site's own REST route, for the same keys and tokens as the
+  MCP endpoint, counted toward Last Used.
+- `settings`: an `int` preference with `control: 'slider'` draws as a slider (GN-3236).
+
 ## 0.51.1 — 2026-12-21
 
 - On a narrow screen the page no longer jumps down a line as the account chip fills in: the empty slot holds the chip's
