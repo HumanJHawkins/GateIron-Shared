@@ -3,6 +3,13 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.52.1 — 2026-12-21
+
+- `prefs` and `sync`: a change kept while an earlier one is being sent is no longer lost; one whose version keeps
+  moving stays kept rather than dropped; a set for a person GateIron will not answer for throws again; a 401 keeps the
+  change whether or not the person was cached; an unsent change no longer shows over a lock, an age limit or a
+  site's own value, nor a default where an organization may set one.
+
 ## 0.52.0 — 2026-12-21
 
 - `prefs` and `sync` (GN-3238): `set` while GateIron is unreachable keeps the change with when it was made, answers
