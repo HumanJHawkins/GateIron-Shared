@@ -12,9 +12,10 @@ function fakeGateIron() {
   st.registry = { products: [{ ns: 'ui', keys: [{ key: 'ui.theme', default: 'light' }] }, { ns: NS, keys: [{ key: NS + '.sound', default: true }] },
     { ns: 'other', keys: [{ key: 'other.x', default: 1 }] }] };
   st.emit = (e) => { st.events.push(Object.assign({ seq: ++st.seq, at: new Date().toISOString(), rootId: null, userId: null, ns: null, payload: {} }, e)); };
-  st.setPref = (sub, key, value, quiet) => {
-    const p = st.prefs.get(sub) || { version: 0, values: {} };
-    p.version++; p.values[key] = { value, source: 'yours', lockedBy: null };
+  st.setPref = (sub, key, value, quiet, at) => {
+    const p = st.prefs.get(sub) || { version: 0, values: {}, madeAt: {} };
+    p.madeAt = p.madeAt || {};
+    p.version++; p.values[key] = { value, source: 'yours', lockedBy: null }; p.madeAt[key] = at || new Date().toISOString();
     st.prefs.set(sub, p);
     if (!quiet) { st.emit({ topic: 'pref', op: 'upsert', id: sub + ':' + key, userId: sub, ns: key.split('.')[0], payload: { key, value } }); }
   };
@@ -49,7 +50,8 @@ function fakeGateIron() {
         if (h['if-match'] !== etag) { return send(412, { error: 'Changed since you read it.' }); }
         const body = JSON.parse(init.body);
         if (body.set && body.set[NS + '.locked']) { return send(409, { error: 'Locked.', key: NS + '.locked' }); }
-        for (const [k, v] of Object.entries(body.set || {})) { st.setPref(sub, k, v); }
+        // A change carrying when it was made loses to GateIron's own later one (GN-3238).
+        for (const [k, v] of Object.entries(body.set || {})) { if (!(body.at && ((p.madeAt || {})[k] || '') > body.at)) { st.setPref(sub, k, v, false, body.at); } }
         return send(200, { version: st.prefs.get(sub).version, ns: NS, values: st.prefs.get(sub).values });
       }
     }
@@ -170,7 +172,7 @@ test('GateIron unreachable: the stored body answers, and someone never seen gets
   await assert.rejects(p.poll());
   const e = await store.get('p:u1'); e[''].stale = true; await store.set('p:u1', e);
   assert.equal((await p.prefs.get('u1')).values[NS + '.sound'].value, false, 'the stored body');
-  await assert.rejects(p.prefs.set('u1', { set: { [NS + '.sound']: true } }));
+  assert.equal((await p.prefs.set('u1', { set: { [NS + '.sound']: true } })).pending, true, 'a set is kept for later (GN-3238)');
 
   // A restart while still down: the registry comes from the store.
   const again = make(gi, { store });
@@ -237,4 +239,41 @@ test('the ping handler answers 204 and reads the feed', async () => {
   await p.poll();
   assert.ok(gi.asked.some((a) => a.startsWith('GET /api/v1/changes')));
   await p.stop();
+});
+
+test('a change set while GateIron is unreachable is kept, answered, and sent on reconnect; a later change at GateIron wins (GN-3238)', async () => {
+  const gi = fakeGateIron();
+  gi.setPref('u1', NS + '.volume', 50, true);
+  gi.setPref('u1', NS + '.speed', 1, true);
+  const p = make(gi);
+  await p.prefs.get('u1');
+  gi.down = true;
+  const a = await p.prefs.set('u1', { set: { [NS + '.volume']: 20 } });
+  assert.equal(a.pending, true);
+  assert.equal(a.values[NS + '.volume'].value, 20, 'the answer has the kept change');
+  await p.prefs.set('u1', { set: { [NS + '.speed']: 2 } });
+  assert.equal((await p.prefs.get('u1')).values[NS + '.volume'].value, 20, 'get() answers it while GateIron is down');
+  await new Promise((r) => setTimeout(r, 5));
+  // Meanwhile the person changes speed at GateIron, after their offline change.
+  gi.down = false;
+  gi.setPref('u1', NS + '.speed', 3);
+  await p.poll();
+  assert.equal(gi.prefs.get('u1').values[NS + '.volume'].value, 20, 'the kept change reached GateIron');
+  assert.equal(gi.prefs.get('u1').values[NS + '.speed'].value, 3, 'GateIron kept its later change of speed');
+  const after = await p.prefs.get('u1');
+  assert.deepEqual([after.pending, after.values[NS + '.volume'].value, after.values[NS + '.speed'].value], [undefined, 20, 3]);
+});
+
+test('a kept change goes first when the next set reaches GateIron, and one GateIron refuses is dropped', async () => {
+  const gi = fakeGateIron();
+  gi.setPref('u2', NS + '.volume', 50, true);
+  const p = make(gi);
+  await p.prefs.get('u2');
+  gi.down = true;
+  await p.prefs.set('u2', { set: { [NS + '.locked']: true } });
+  await p.prefs.set('u2', { set: { [NS + '.volume']: 10 } });
+  gi.down = false;
+  const r = await p.prefs.set('u2', { set: { [NS + '.volume']: 30 } });
+  assert.equal(r.values[NS + '.volume'].value, 30, 'the new change, sent after the kept one, stands');
+  assert.equal(r.pending, undefined, 'nothing is left kept, the locked one dropped');
 });

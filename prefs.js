@@ -3,7 +3,9 @@
 // "Preferences for Sites" and "The Change Feed"). Answers are cached in a key-value store the site hands over (in
 // memory without one) and served from it while GateIron is unreachable. The change feed marks cached answers stale:
 // a person's own change or membership marks theirs, an organization's default or lock moves the epoch, and an answer
-// fetched before the epoch is revalidated (If-None-Match) on its next read. Node's built-ins only.
+// fetched before the epoch is revalidated (If-None-Match) on its next read. A change set while GateIron is
+// unreachable is kept with when it was made, answered by get(), and sent on the next contact with GateIron, which
+// keeps whichever change of a key was made later (GN-3238). Node's built-ins only.
 //
 // sync.js builds its preferences on prefsCache with a store over its gi_pref_cache and gi_sync_state tables, feeding
 // it the events it reads, so both share this one cache and feed rule.
@@ -25,7 +27,7 @@ const HEAD = '999999999999999999';
  *   stale?: (limit: number) => Promise<string[]> }} PrefsStore
  */
 /** @typedef {{ value: any, source: string, lockedBy: { orgId: string, name: string } | null }} PrefValue */
-/** @typedef {{ version: number | string | null, ns: string, values: Record<string, PrefValue>, sub?: string, org?: string | null }} PrefsAnswer */
+/** @typedef {{ version: number | string | null, ns: string, values: Record<string, PrefValue>, sub?: string, org?: string | null, pending?: boolean }} PrefsAnswer */
 /** @typedef {{ set?: Record<string, any>, reset?: string[], here?: boolean }} PrefsChanges */
 /** @typedef {{ seq: number, topic: string, op: string, id: string, rootId?: string | null, userId?: string | null, ns?: string | null, payload?: any }} FeedEvent */
 
@@ -180,6 +182,84 @@ function prefsCache({ call, ns, store }) {
     throw fail('prefs', r);
   }
 
+  // PENDING: changes set while GateIron was unreachable. 'q:<sub>' holds { <org or ''>: { <id>: { op, key, value, here,
+  // at } } }, one per key (a later change of it replaces an earlier); 'pending' lists the people holding any.
+  const pendingKey = (/** @type {string} */ sub) => 'q:' + sub;
+  /** GateIron down or failing, as against refusing the change. @param {any} e */
+  const unreachable = (e) => e.status == null || e.status >= 500 || e.status === 429 || e.status === 401;
+  /** @param {string} sub @param {string} org @param {PrefsChanges} changes */
+  async function queue(sub, org, changes) {
+    const at = new Date().toISOString();
+    const all = (await store.get(pendingKey(sub))) || {};
+    const mine = all[org] || (all[org] = {});
+    const here = !!changes.here;
+    const id = (/** @type {string} */ key) => (here ? 'h:' : '') + key;
+    for (const [key, value] of Object.entries(changes.set || {})) { mine[id(key)] = { op: 'set', key, value, here, at }; }
+    for (const key of changes.reset || []) { mine[id(key)] = { op: 'reset', key, here, at }; }
+    await store.set(pendingKey(sub), all);
+    const subs = (await store.get('pending')) || [];
+    if (!subs.includes(sub)) { subs.push(sub); await store.set('pending', subs); }
+  }
+  /** The answer with the person's unsent changes over it; a locked key keeps its lock. @param {string} sub @param {string} org @param {PrefsAnswer} body */
+  async function withPending(sub, org, body) {
+    const q = ((await store.get(pendingKey(sub))) || {})[org];
+    if (!q || !Object.keys(q).length) { return body; }
+    const values = Object.assign({}, body.values);
+    const defs = (await defaults()).values;
+    for (const p of Object.values(q)) {
+      const cur = values[p.key];
+      if (cur && cur.source === 'enforced') { continue; }
+      if (p.op === 'set') { values[p.key] = { value: p.value, source: p.here ? 'yours-here' : 'yours', lockedBy: null }; } else if (!p.here && defs[p.key]) {
+        values[p.key] = { value: defs[p.key].value, source: 'default', lockedBy: null };
+      }
+    }
+    return Object.assign({}, body, { values, pending: true });
+  }
+  // One change to GateIron, with when it was made, against the version just read; a version moved meanwhile is read
+  // again once. Throws as call() and fail() do.
+  /** @param {string} sub @param {string} org @param {any} p */
+  async function sendOne(sub, org, p) {
+    const body = p.op === 'set' ? { set: { [p.key]: p.value }, here: p.here, at: p.at } : { reset: [p.key], here: p.here, at: p.at };
+    for (let i = 0; i < 2; i++) {
+      await fetchPrefs(sub, org, null);
+      const entry = ((await store.get(personKey(sub))) || {})[org];
+      if (!entry || !entry.etag) { return; }
+      const r = await call('PATCH', subjectPath(sub, org), { headers: { 'if-match': entry.etag }, body, timeout: PREFS_TIMEOUT_MS * 2 });
+      if (r.status === 200 || r.status === 204) { return; }
+      if (r.status !== 412) { throw fail('prefs write', r); }
+    }
+  }
+  /**
+   * Sends a person's unsent changes, oldest first. One GateIron refuses (locked since, or no longer a key) is dropped;
+   * GateIron unreachable stops, keeping the rest. @param {string} sub
+   */
+  async function flush(sub) {
+    const all = (await store.get(pendingKey(sub))) || {};
+    try {
+      for (const org of Object.keys(all)) {
+        const list = Object.entries(all[org]).sort((a, b) => String(a[1].at).localeCompare(String(b[1].at)));
+        for (const [id, p] of list) {
+          try { await sendOne(sub, org, p); } catch (e) { if (unreachable(e)) { throw e; } }
+          delete all[org][id];
+        }
+        delete all[org];
+      }
+    } finally {
+      await store.set(pendingKey(sub), Object.keys(all).length ? all : null);
+      if (!Object.keys(all).length) {
+        const subs = (await store.get('pending')) || [];
+        if (subs.includes(sub)) { await store.set('pending', subs.filter((x) => x !== sub)); }
+        await markStale(sub);
+      }
+    }
+  }
+  /** Every person's unsent changes, at a poll; stops while GateIron is unreachable. */
+  async function flushAll() {
+    for (const sub of (await store.get('pending')) || []) {
+      try { await flush(sub); } catch (e) { if (unreachable(e)) { return; } }
+    }
+  }
+
   async function epoch() { return Number(await store.get('epoch')) || 0; }
   // Returns once the clock has passed the new epoch, so a request sent afterwards counts as after it.
   async function bump() {
@@ -227,25 +307,44 @@ function prefsCache({ call, ns, store }) {
     async get(sub, o = {}) {
       const org = o.org ? String(o.org) : '';
       const entry = ((await store.get(personKey(sub))) || {})[org] || null;
-      if (entry && !entry.stale && entry.fetchedAt > (await epoch()) && Date.now() - entry.fetchedAt < MAX_AGE_MS) { return entry.body; }
+      if (entry && !entry.stale && entry.fetchedAt > (await epoch()) && Date.now() - entry.fetchedAt < MAX_AGE_MS) { return withPending(sub, org, entry.body); }
+      let body;
       try {
-        return (await fetchPrefs(sub, org, entry)) || defaults();
+        body = (await fetchPrefs(sub, org, entry)) || await defaults();
       } catch (e) {
-        return entry ? entry.body : defaults();
+        body = entry ? entry.body : await defaults();
       }
+      return withPending(sub, org, body);
     },
     /**
      * Written through to GateIron with If-Match. Throws with .status and .body ({ error, key }): 412 when the cached
      * version is stale, 409 when enforced, 403 for a key or choice the person is too young for, 400 when refused.
+     * While GateIron is unreachable the change is kept and sent later, and the answer (marked `pending: true`) has it.
      * @param {string} sub @param {PrefsChanges} changes @param {{ org?: string | null }} [o] @returns {Promise<PrefsAnswer>}
      */
     async set(sub, changes, o = {}) {
       const org = o.org ? String(o.org) : '';
       const current = async () => ((await store.get(personKey(sub))) || {})[org] || null;
-      let entry = await current();
-      if (!entry || !entry.etag) { await fetchPrefs(sub, org, entry); entry = await current(); }
-      if (!entry || !entry.etag) { throw new Error('GateIron prefs: no version to write against for ' + sub); }
-      const r = await call('PATCH', subjectPath(sub, org), { headers: { 'if-match': entry.etag }, body: changes || {}, timeout: PREFS_TIMEOUT_MS * 2 });
+      const offline = async () => {
+        await queue(sub, org, changes || {});
+        const entry = await current();
+        return withPending(sub, org, entry ? entry.body : await defaults());
+      };
+      let r;
+      try {
+        // Changes kept from an outage go first, so this one is the later.
+        const flushed = ((await store.get('pending')) || []).includes(sub);
+        if (flushed) { await flush(sub); }
+        // After sending kept changes the version moved: read it again.
+        let entry = flushed ? null : await current();
+        if (!entry || !entry.etag) { await fetchPrefs(sub, org, entry); entry = await current(); }
+        if (!entry || !entry.etag) { throw new Error('GateIron prefs: no version to write against for ' + sub); }
+        r = await call('PATCH', subjectPath(sub, org), { headers: { 'if-match': entry.etag }, body: changes || {}, timeout: PREFS_TIMEOUT_MS * 2 });
+      } catch (e) {
+        if (unreachable(e)) { return offline(); }
+        throw e;
+      }
+      if (r.status >= 500 || r.status === 429) { return offline(); }
       if (r.status !== 200 && r.status !== 204) {
         if (r.status === 412) { await markStale(sub); }
         throw fail('prefs write', r);
@@ -255,7 +354,7 @@ function prefsCache({ call, ns, store }) {
     },
   };
 
-  return { prefs, note, bump, refresh, registryBody };
+  return { prefs, note, bump, refresh, registryBody, flushAll };
 }
 
 /**
@@ -289,6 +388,7 @@ function createPrefs(opts) {
       await store.set('cursor', cursor);
       if (events.length < pageSize) { break; }
     }
+    await cache.flushAll();
     await cache.refresh();
     await cache.registryBody();
   }

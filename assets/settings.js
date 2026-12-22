@@ -39,7 +39,7 @@
   /**
    * A key as GateIron's preferences API answers it (api/prefs/values, or an organization's).
    * @typedef {{ key: string, type: 'bool' | 'choice' | 'int' | 'text', label?: string, help?: string, search?: string[], value: any, default: any,
-   *   choices?: (string | number)[], min?: number, max?: number, maxLength?: number, multiline?: boolean, section?: string, order?: number,
+   *   choices?: (string | number)[], min?: number, max?: number, control?: 'slider', maxLength?: number, multiline?: boolean, section?: string, order?: number,
    *   source?: string, lockedBy?: { orgId?: string, name: string } | null, from?: { orgId?: string, name: string } | null,
    *   scope?: string, enforceable?: boolean, mode?: string }} PrefKey
    */
@@ -548,7 +548,10 @@
     if (k.type === 'bool') { row.type = 'switch'; } else if (k.type === 'choice') {
       row.type = (k.choices || []).length <= 4 ? 'radio' : 'select';
       row.options = (k.choices || []).map(function (c) { return { value: c, label: labels[c] || choiceLabel(c) }; });
-    } else if (k.type === 'int') { row.type = 'number'; row.min = k.min; row.max = k.max; row.step = 1; } else {
+    } else if (k.type === 'int') {
+      // The manifest's control: 'slider' draws a slider, which needs both ends.
+      row.type = k.control === 'slider' && k.min != null && k.max != null ? 'range' : 'number'; row.min = k.min; row.max = k.max; row.step = 1;
+    } else {
       row.type = 'text'; row.maxLength = k.maxLength; row.multiline = !!k.multiline;
     }
     if (o.org) {

@@ -195,8 +195,29 @@ test('GateIron asks who may give what with a signed question; anything else is r
   assert.equal(r.status, 401, 'another purpose');
 });
 
+test('check(req): a site route takes the same key or token as the MCP endpoint, and counts it as used (GN-3239)', async () => {
+  const at = (bearer) => ({ headers: bearer ? { authorization: 'Bearer ' + bearer } : {} });
+  const token = jwt({ aud: site + '/_api/mcp/org1', sub: 'sub-ada', agent: 'a-app', gen: 3 }, 'at+jwt');
+  const byKey = await kit.check(at(writeKey));
+  assert.deepEqual([byKey.agent.id, byKey.sub, byKey.level, byKey.scope], ['a-write', 'sub-ada', 'write', 'org1']);
+  const byToken = await kit.check(at(token));
+  assert.deepEqual([byToken.agent.id, byToken.level, byToken.scope], ['a-app', 'read', 'org1']);
+  assert.equal((await kit.check(at(token), 'org1')).agent.id, 'a-app', 'a scope named by the route');
+  assert.equal(await kit.check(at(token), 'org2'), null, 'another scope');
+  assert.equal(await kit.check(at(writeKey), 'org2'), null, 'a key at another scope');
+  assert.equal(await kit.check(at(null)), null, 'no bearer');
+  assert.equal(await kit.check(at(newKey())), null, 'an unknown key');
+  assert.equal(await kit.check(at('not.a.token')), null, 'garbage');
+  assert.equal(await kit.check(at(jwt({ aud: site + '/_api/mcp/org2', agent: 'a-app', gen: 3 }, 'at+jwt'))), null, 'a token for another address');
+  assert.equal(await kit.check(at(jwt({ aud: site + '/_api/mcp/org1', agent: 'a-app', gen: 2 }, 'at+jwt'))), null, 'an old gen');
+  usedReports.length = 0;
+  await kit.sendUsed();
+  assert.ok(usedReports[0].agents.some((a) => a.id === 'a-app'), 'Last Used');
+});
+
 test('Last Used goes to GateIron in one report', async () => {
   usedReports.length = 0;
+  await kit.check({ headers: { authorization: 'Bearer ' + writeKey } });
   await kit.sendUsed();
   assert.equal(usedReports.length, 1);
   assert.ok(usedReports[0].agents.some((a) => a.id === 'a-write' && !Number.isNaN(Date.parse(a.at))));

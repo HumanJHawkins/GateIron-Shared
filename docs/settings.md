@@ -70,6 +70,6 @@ on load, and `GateIronSettings.wire(el)` wires one added later.
   `#` naming a row or a category is scrolled to and focused.
 - `fromPrefs(answer, opts)` turns an answer of GateIron's preferences API (`GET api/prefs/values`, or with
   `org: true` an organization's) into categories; `here: true` is the per-site view of a `ui` key.
-  `prefRow(key, opts)` is one row, and `prefUpdate(key, opts)` the update for `done`. The source lines,
+  An `int` key with `control: 'slider'` and both ends is a `range` row. `prefRow(key, opts)` is one row, and `prefUpdate(key, opts)` the update for `done`. The source lines,
   modes and Other are `words` (`PREF_WORDS` lists them); `choiceLabels: { key: { choice: label } }`
   names choices, which otherwise show capitalized.

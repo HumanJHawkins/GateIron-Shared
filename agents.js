@@ -330,6 +330,33 @@ function createAgents(opts) {
     stream.pipe(res);
   }
 
+  /**
+   * The caller of one of the site's own routes (GN-3239): the agent a request's bearer key or token belongs to, as the
+   * MCP endpoint would take it, or null. A token counts only at the MCP address of its agent's scope; `scope`, when
+   * given, must be that scope. Counts toward Last Used. Throws with .status 503 while GateIron cannot be reached.
+   * @param {{ headers: Record<string, any> }} req @param {string} [scope] @returns {Promise<Caller | null>}
+   */
+  async function check(req, scope) {
+    const bearer = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ''));
+    if (!bearer) { return null; }
+    if (!loaded) { await feed.poll().catch(() => {}); }
+    if (!loaded) { throw unreachable(); }
+    let key = scope;
+    if (!key) {
+      // The scope the key or token names; agentFor then checks it as the MCP endpoint does.
+      let a = null;
+      if (bearer[1].startsWith('gia_')) { a = keyShape(bearer[1]) ? byHash.get(crypto.createHash('sha256').update(bearer[1]).digest('hex')) : null; } else {
+        try { a = byId.get(String(JSON.parse(b64url(String(bearer[1]).split('.')[1] || '').toString()).agent)); } catch (e) { a = null; }
+      }
+      if (!a || !a.scope) { return null; }
+      key = a.scope.key;
+    }
+    const agent = await agentFor(bearer[1], key);
+    if (!agent) { return null; }
+    used.set(agent.id, new Date().toISOString());
+    return { agent, sub: agent.maker, level: agent.level, scope: key };
+  }
+
   async function serveGrantable(req, res) {
     const bearer = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ''));
     const c = bearer && await verify(bearer[1], 'site-query+jwt', opts.clientId);
@@ -384,6 +411,7 @@ function createAgents(opts) {
     list: () => [...byId.values()],
     /** The MCP address of a scope, as GateIron writes it. */
     address,
+    check,
     /** The site removes an agent (its maker left the scope): GateIron's feed carries the removal back. */
     async remove(id) {
       const r = await call('DELETE', '/api/v1/agents/' + encodeURIComponent(id));

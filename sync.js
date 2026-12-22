@@ -248,6 +248,7 @@ function createSync(opts) {
       cursor = next;
       if (events.length < pageSize) { break; }
     }
+    await cache.flushAll();
     await cache.refresh();
     await cache.registryBody();
     const at = await getState(db, 'reconciled');
