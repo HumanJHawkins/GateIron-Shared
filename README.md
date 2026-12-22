@@ -9,7 +9,7 @@ addresses in step with it.
 ## Install
 
 ```json
-"gateiron-shared": "https://gateiron.com/packages/gateiron-shared-0.52.0.tgz"
+"gateiron-shared": "https://gateiron.com/packages/gateiron-shared-0.52.1.tgz"
 ```
 
 GateIron.com serves each version as a file at `https://gateiron.com/packages/gateiron-shared-<version>.tgz`; a

@@ -60,7 +60,7 @@ function fakeGateIron() {
   return st;
 }
 
-const make = (gi, more) => createPrefs(Object.assign({ gateiron: BASE + '/', clientId: 'nhs-site', clientSecret: 's3cret', ns: NS, fetch: gi.fetch, log: () => {} }, more));
+const make = (gi, more) => createPrefs(Object.assign({ gateiron: BASE + '/', clientId: 'nhs-site', clientSecret: 's3cret', ns: NS, fetch: (u, i) => gi.fetch(u, i), log: () => {} }, more));
 const subjectAsks = (gi) => gi.asked.filter((a) => a.includes('/prefs/v1/subjects/'));
 
 test('requires its options and a store with get and set', () => {
@@ -276,4 +276,67 @@ test('a kept change goes first when the next set reaches GateIron, and one GateI
   const r = await p.prefs.set('u2', { set: { [NS + '.volume']: 30 } });
   assert.equal(r.values[NS + '.volume'].value, 30, 'the new change, sent after the kept one, stands');
   assert.equal(r.pending, undefined, 'nothing is left kept, the locked one dropped');
+});
+
+test('a change kept while a flush is sending survives it (GN-3238 QA)', async () => {
+  const gi = fakeGateIron();
+  gi.setPref('u3', NS + '.volume', 50, true);
+  const store = memoryStore();
+  const p = make(gi, { store });
+  await p.prefs.get('u3');
+  gi.down = true;
+  await p.prefs.set('u3', { set: { [NS + '.volume']: 10 } });
+  gi.down = false;
+  // GateIron answers slowly; a second change is kept, by an outage on its own request, while the poll sends the first.
+  const fetch0 = gi.fetch;
+  let cut = false;
+  gi.fetch = async (url, init) => {
+    if (cut && String(url).includes('/subjects/')) { throw new TypeError('fetch failed'); }
+    await new Promise((r) => setTimeout(r, 20));
+    return fetch0(url, init);
+  };
+  const polling = p.poll();
+  await new Promise((r) => setTimeout(r, 30));
+  cut = true;
+  const kept = await p.prefs.set('u3', { set: { [NS + '.speed']: 4 } });
+  cut = false;
+  assert.equal(kept.pending, true);
+  await polling.catch(() => {});
+  gi.fetch = fetch0;
+  assert.ok(((await store.get('q:u3')) || {})['']?.[NS + '.speed'], 'the second change is still kept: ' + JSON.stringify(await store.get('q:u3')));
+  assert.deepEqual(await store.get('pending'), ['u3']);
+  await p.poll();
+  assert.equal(gi.prefs.get('u3').values[NS + '.speed'].value, 4, 'and sent at the next poll');
+  assert.equal(await store.get('q:u3'), null);
+});
+
+test('a set for a person GateIron will not answer for throws; a 401 keeps the change, cached or not (GN-3238 QA)', async () => {
+  const gi = fakeGateIron();
+  const p = make(gi);
+  gi.answers.set('u4', 403);
+  await assert.rejects(p.prefs.set('u4', { set: { [NS + '.volume']: 5 } }), /no version/);
+  gi.answers.set('u4', 401);
+  assert.equal((await p.prefs.set('u4', { set: { [NS + '.volume']: 5 } })).pending, true, 'not cached: kept');
+  gi.setPref('u5', NS + '.volume', 1, true);
+  await p.prefs.get('u5');
+  gi.answers.set('u5', 401);
+  assert.equal((await p.prefs.set('u5', { set: { [NS + '.volume']: 5 } })).pending, true, 'cached: kept too');
+});
+
+test('a kept change whose version keeps moving stays kept (GN-3238 QA)', async () => {
+  const gi = fakeGateIron();
+  gi.setPref('u6', NS + '.volume', 50, true);
+  const store = memoryStore();
+  const p = make(gi, { store });
+  await p.prefs.get('u6');
+  gi.down = true;
+  await p.prefs.set('u6', { set: { [NS + '.volume']: 10 } });
+  gi.down = false;
+  const fetch0 = gi.fetch;
+  gi.fetch = async (url, init) => (init && init.method === 'PATCH' ? new Response(JSON.stringify({ error: 'Changed.' }), { status: 412 }) : fetch0(url, init));
+  await p.poll();
+  assert.ok((await store.get('q:u6'))[''][NS + '.volume'], 'still kept after two 412s');
+  gi.fetch = fetch0;
+  await p.poll();
+  assert.equal(gi.prefs.get('u6').values[NS + '.volume'].value, 10);
 });
