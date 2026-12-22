@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.52.2 — 2026-12-22
+
+- `prefs`: `get` marks the defaults it answers for a person GateIron does not answer for with `unknown: true`; `set`
+  for one throws with `.status` 404. Docs: the feed cursor's 410, and the token `agents.check` sees on a REST route.
+
 ## 0.52.1 — 2026-12-21
 
 - `prefs` and `sync`: a change kept while an earlier one is being sent is no longer lost; one whose version keeps
