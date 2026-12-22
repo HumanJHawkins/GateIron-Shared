@@ -27,7 +27,7 @@ const HEAD = '999999999999999999';
  *   stale?: (limit: number) => Promise<string[]> }} PrefsStore
  */
 /** @typedef {{ value: any, source: string, lockedBy: { orgId: string, name: string } | null }} PrefValue */
-/** @typedef {{ version: number | string | null, ns: string, values: Record<string, PrefValue>, sub?: string, org?: string | null, pending?: boolean }} PrefsAnswer */
+/** @typedef {{ version: number | string | null, ns: string, values: Record<string, PrefValue>, sub?: string, org?: string | null, pending?: boolean, unknown?: boolean }} PrefsAnswer */
 /** @typedef {{ set?: Record<string, any>, reset?: string[], here?: boolean }} PrefsChanges */
 /** @typedef {{ seq: number, topic: string, op: string, id: string, rootId?: string | null, userId?: string | null, ns?: string | null, payload?: any }} FeedEvent */
 
@@ -332,7 +332,8 @@ function prefsCache({ call, ns, store }) {
       if (entry && !entry.stale && entry.fetchedAt > (await epoch()) && Date.now() - entry.fetchedAt < MAX_AGE_MS) { return withPending(sub, org, entry.body); }
       let body;
       try {
-        body = (await fetchPrefs(sub, org, entry)) || await defaults();
+        // A person GateIron does not answer for gets the defaults, marked unknown.
+        body = (await fetchPrefs(sub, org, entry)) || Object.assign({}, await defaults(), { unknown: true });
       } catch (e) {
         body = entry ? entry.body : await defaults();
       }
@@ -340,7 +341,8 @@ function prefsCache({ call, ns, store }) {
     },
     /**
      * Written through to GateIron with If-Match. Throws with .status and .body ({ error, key }): 412 when the cached
-     * version is stale, 409 when enforced, 403 for a key or choice the person is too young for, 400 when refused.
+     * version is stale, 409 when enforced, 403 for a key or choice the person is too young for, 400 when refused,
+     * 404 for a person GateIron does not answer for.
      * While GateIron is unreachable the change is kept and sent later, and the answer (marked `pending: true`) has it.
      * @param {string} sub @param {PrefsChanges} changes @param {{ org?: string | null }} [o] @returns {Promise<PrefsAnswer>}
      */
@@ -360,7 +362,7 @@ function prefsCache({ call, ns, store }) {
         // After sending kept changes the version moved: read it again.
         let entry = flushed ? null : await current();
         if (!entry || !entry.etag) { await fetchPrefs(sub, org, entry); entry = await current(); }
-        if (!entry || !entry.etag) { throw new Error('GateIron prefs: no version to write against for ' + sub); }
+        if (!entry || !entry.etag) { throw Object.assign(new Error('GateIron prefs: GateIron does not answer for ' + sub), { status: 404 }); }
         r = await call('PATCH', subjectPath(sub, org), { headers: { 'if-match': entry.etag }, body: changes || {}, timeout: PREFS_TIMEOUT_MS * 2 });
       } catch (e) {
         if (unreachable(e)) { return offline(); }

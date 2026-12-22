@@ -191,8 +191,13 @@ test('a 404 or 403 drops the entry and answers the defaults', async () => {
   const e = await store.get('p:u1'); e[''].stale = true; await store.set('p:u1', e);
   const d = await p.prefs.get('u1');
   assert.equal(d.values[NS + '.sound'].source, 'default');
+  assert.equal(d.unknown, true, 'marked unknown');
   assert.deepEqual(await store.get('p:u1'), {});
-  assert.equal((await p.prefs.get('nobody')).values['ui.theme'].value, 'light');
+  const nobody = await p.prefs.get('nobody');
+  assert.equal(nobody.values['ui.theme'].value, 'light');
+  assert.equal(nobody.unknown, true);
+  gi.setPref('u9', NS + '.sound', true, true);
+  assert.equal((await p.prefs.get('u9')).unknown, undefined, 'a known person is not marked');
 });
 
 test('set writes through with If-Match; 412 marks the entry stale, and 409 carries the body', async () => {
@@ -314,7 +319,7 @@ test('a set for a person GateIron will not answer for throws; a 401 keeps the ch
   const gi = fakeGateIron();
   const p = make(gi);
   gi.answers.set('u4', 403);
-  await assert.rejects(p.prefs.set('u4', { set: { [NS + '.volume']: 5 } }), /no version/);
+  await assert.rejects(p.prefs.set('u4', { set: { [NS + '.volume']: 5 } }), (e) => e.status === 404);
   gi.answers.set('u4', 401);
   assert.equal((await p.prefs.set('u4', { set: { [NS + '.volume']: 5 } })).pending, true, 'not cached: kept');
   gi.setPref('u5', NS + '.volume', 1, true);

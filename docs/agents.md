@@ -68,5 +68,7 @@ app.post('/gateiron/changed', (req, res) => { agents.ping(); res.status(204).end
   an app sign-in's token in `Authorization: Bearer`, checked as the MCP endpoint checks it, or null; `scope`, when
   given, must be the agent's. It counts toward Last Used, and throws with `.status` 503 while GateIron cannot be
   reached and the site holds no copy yet.
+  An app sign-in's token is issued for the scope's MCP address, and AI apps send it there alone, so in practice a
+  REST route sees connect-file (`gia_`) keys.
 - `list()` the live agents, `address(scope)` a scope's MCP address, `remove(id)` removes an agent at GateIron (its
   maker left the scope), `poll()` reads the feed now, `stop()` stops and sends the last Last Used.
