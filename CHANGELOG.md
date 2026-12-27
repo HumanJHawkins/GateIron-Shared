@@ -3,6 +3,16 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.53.0 — 2026-12-26
+
+- `agents` (GN-3441): a tool call ends within `callMs` (30 seconds); `run` gets `{ signal }`, which fires at the
+  deadline and when the client leaves; at most `maxAtOnce` (8) calls run at once and `maxPerAgent` (4) for one agent,
+  the rest waiting up to `waitMs` (5 seconds) and then getting 503. A site with a tool that takes longer raises
+  `callMs`. Clients may keep `server/discover` and `tools/list` for five minutes.
+- A tool's schema is compiled once. 0.52.3 compiled and kept one at every request for each tool with no `input` or
+  whose schema the site builds per request, about 2.5 KB each.
+- New `gateiron-shared/mcp`: the endpoint itself, for a site that serves MCP to callers of its own.
+
 ## 0.52.3 — 2026-12-26
 
 - `agents`: the MCP endpoint no longer offers `tools.listChanged`, and answers `subscriptions/*` with -32601, so

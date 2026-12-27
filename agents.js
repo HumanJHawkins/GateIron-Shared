@@ -6,9 +6,9 @@
 // maker chose, in one scope.
 
 const crypto = require('crypto');
-const { Readable } = require('stream');
 const zlib = require('zlib');
 const { client, fail, poller } = require('./prefs');
+const { createMcp, ToolError, json } = require('./mcp');
 
 const HEAD = '999999999999999999';
 const POLL_MS = 60 * 1000;
@@ -18,10 +18,6 @@ const JWKS_RETRY_MS = 5 * 1000;
 const SKEW_S = 30;
 
 const b64url = (s) => Buffer.from(String(s), 'base64url');
-const json = (res, status, body, headers) => {
-  res.writeHead(status, Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, headers || {}));
-  res.end(body === undefined ? '' : JSON.stringify(body));
-};
 
 /** A connect file's key: gia_, 43 base64url characters, then their CRC-32 as 8 lowercase hex digits. */
 const keyShape = (k) => /^gia_[A-Za-z0-9_-]{43}[0-9a-f]{8}$/.test(k) && zlib.crc32(k.slice(4, 47)).toString(16).padStart(8, '0') === k.slice(47);
@@ -33,11 +29,8 @@ const keyShape = (k) => /^gia_[A-Za-z0-9_-]{43}[0-9a-f]{8}$/.test(k) && zlib.crc
  * @typedef {{ agent: Agent, sub: string, level: string, scope: string }} Caller  sub: the maker, whom the agent acts as
  * @typedef {{ name: string, title: string, description: string, input?: object, output?: object, level?: string,
  *   readOnly?: boolean, destructive?: boolean, idempotent?: boolean, openWorld?: boolean,
- *   run: (args: any, caller: Caller) => any }} Tool
+ *   run: (args: any, caller: Caller, ctx: { signal: AbortSignal }) => any }} Tool  signal: fires when the client leaves or the deadline passes
  */
-
-/** A message the agent should read: a tool that throws one answers it as the tool's error. Any other throw is logged. */
-class ToolError extends Error {}
 
 // THE DOCS TOOLS: the product's section of GateIron.com/docs, then shared/ and legal/, public pages only.
 const DOCS_LIMIT = 8;
@@ -54,17 +47,17 @@ function docsToolsFor(opts, f) {
   const sites = docsSites(opts);
   if (!sites.length) { return []; }
   const base = String(opts.gateiron).replace(/\/+$/, '') + '/docs/v1';
-  const get = (url) => f(url, { signal: AbortSignal.timeout(10000) });
+  const get = (url, signal) => f(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) });
   const list = sites.map((s) => s + '/').join(', ');
   return [
     { name: 'search_docs', title: 'Search Docs', readOnly: true, idempotent: true,
       description: 'Finds the sections of the docs (' + list + ') that answer a question. Each result names its page and section for read_doc.',
       input: { type: 'object', properties: { query: { type: 'string', description: 'Words or names to find.' } }, required: ['query'] },
-      run: async ({ query }) => {
+      run: async ({ query }, _caller, { signal }) => {
         const q = String(query || '').trim();
         if (!q) { throw new ToolError('Give a query.'); }
         const found = await Promise.all(sites.map(async (site) => {
-          const r = await get(base + '/search?q=' + encodeURIComponent(q) + '&site=' + site + '&limit=' + DOCS_LIMIT);
+          const r = await get(base + '/search?q=' + encodeURIComponent(q) + '&site=' + site + '&limit=' + DOCS_LIMIT, signal);
           const body = await r.json().catch(() => null);
           // A section with no public pages yet answers 400 "No site …".
           if (r.status === 400 && body && /^No site /.test(String(body.error))) { return []; }
@@ -79,13 +72,13 @@ function docsToolsFor(opts, f) {
       description: 'Reads a page of the docs (' + list + ') as Markdown, or one section of it.',
       input: { type: 'object', properties: { page: { type: 'string', description: 'The page, as search_docs names it, such as shared/agents-for-products.' },
         section: { type: 'string', description: 'A section of the page, as search_docs names it.' } }, required: ['page'] },
-      run: async ({ page, section }) => {
+      run: async ({ page, section }, _caller, { signal }) => {
         const p = String(page || '').toLowerCase().replace(/^\/+|\/+$/g, '');
         const parts = p.split('/');
         if (!/^[a-z0-9-]+\/[a-z0-9._/-]+$/.test(p) || !sites.includes(parts[0]) || parts.some((x) => x === '.' || x === '..')) {
           throw new ToolError('read_doc reads pages under ' + list + ' only.');
         }
-        const r = await get(base + '/pages/' + p + (section ? '?section=' + encodeURIComponent(String(section)) : ''));
+        const r = await get(base + '/pages/' + p + (section ? '?section=' + encodeURIComponent(String(section)) : ''), signal);
         if (r.status === 404) { const b = await r.json().catch(() => null); throw new ToolError((b && b.error) || 'No page ' + p + '.'); }
         if (!r.ok) { throw new Error('docs page ' + p + ': ' + r.status); }
         return await r.text();
@@ -99,6 +92,7 @@ function docsToolsFor(opts, f) {
  *   instructions?: string | ((caller: Caller) => string | null | undefined | Promise<string | null | undefined>),
  *   docs?: string | false, grantable: (sub: string) => Promise<{ scopes: any[] }>,
  *   onChange?: (agent: Agent) => any, origins?: string[], issuer?: string, fetch?: typeof fetch, pollMs?: number,
+ *   callMs?: number, maxAtOnce?: number, maxPerAgent?: number, waitMs?: number,
  *   log?: (msg: string) => void }} opts
  */
 function createAgents(opts) {
@@ -257,54 +251,9 @@ function createAgents(opts) {
     return a && !a.removedAt && a.scope && a.scope.key === scope ? a : null;
   }
 
-  // THE MCP SERVER, built per request for one agent: the caller's tools that its level allows, and its instructions.
-  const sdk = require('@modelcontextprotocol/server');
-  const errorResult = (text) => ({ content: [{ type: 'text', text }], isError: true });
-  async function serverFor(/** @type {Caller} */ caller) {
-    const tools = await toolsFor(caller);
-    const instructions = await instructionsFor(caller, tools);
-    // tools declared up front: a caller with no tools lists none, rather than finding tools/list missing. listChanged is
-    // the SDK's default, and has each client hold a stream open for a notice no site sends.
-    const server = new sdk.McpServer({ name: opts.name, version: opts.version }, { capabilities: { tools: { listChanged: false } }, instructions });
-    for (const t of tools) {
-      if (t.level && rank(caller.level) < rank(t.level)) { continue; }
-      server.registerTool(t.name, {
-        title: t.title,
-        description: t.description,
-        inputSchema: sdk.fromJsonSchema(/** @type {any} */ (t.input || { type: 'object', properties: {} })),
-        outputSchema: t.output ? sdk.fromJsonSchema(/** @type {any} */ (t.output)) : undefined,
-        annotations: { title: t.title, readOnlyHint: !!t.readOnly, destructiveHint: t.readOnly ? false : t.destructive !== false,
-          idempotentHint: !!t.idempotent, openWorldHint: !!t.openWorld },
-      }, /** @type {any} */ (async (args) => {
-        try {
-          const out = await t.run(args || {}, caller);
-          if (typeof out === 'string') { return { content: [{ type: 'text', text: out }] }; }
-          const text = JSON.stringify(out === undefined ? null : out);
-          return t.output ? { content: [{ type: 'text', text }], structuredContent: out } : { content: [{ type: 'text', text }] };
-        } catch (e) {
-          if (e instanceof ToolError) { return errorResult(e.message); }
-          log('gateiron agents tool ' + t.name + ' (agent ' + caller.agent.id + '): ' + (e && e.stack || e));
-          return errorResult(t.name + ' failed.');
-        }
-      }));
-    }
-    return server;
-  }
-  const mcpHandler = sdk.createMcpHandler((ctx) => serverFor(/** @type {any} */ (ctx.authInfo).extra.caller), { onerror: (e) => log('gateiron agents mcp: ' + e.message) });
-
-  async function bodyOf(req) {
-    if (req.body !== undefined && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) { return JSON.stringify(req.body); }
-    if (typeof req.body === 'string' || Buffer.isBuffer(req.body)) { return req.body; }
-    const chunks = []; let size = 0;
-    for await (const c of req) { size += c.length; if (size > 4 * 1024 * 1024) { throw Object.assign(new Error('too large'), { status: 413 }); } chunks.push(c); }
-    return Buffer.concat(chunks);
-  }
-
-  /** { id } of a request to hold a notification stream open, else null. */
-  function listenId(body) {
-    let m; try { m = JSON.parse(body.toString()); } catch (e) { return null; }
-    return m && typeof m.method === 'string' && m.method.startsWith('subscriptions/') ? { id: m.id === undefined ? null : m.id } : null;
-  }
+  // THE MCP ENDPOINT (./mcp.js), for one agent: the caller's tools that its level allows, and its instructions.
+  const mcp = createMcp({ name: opts.name, version: opts.version, callMs: opts.callMs, maxAtOnce: opts.maxAtOnce,
+    maxPerAgent: opts.maxPerAgent, waitMs: opts.waitMs, log: (m) => log('gateiron agents ' + m) });
 
   async function serveMcp(req, res, scope) {
     const o = req.headers.origin;
@@ -320,23 +269,10 @@ function createAgents(opts) {
     used.set(agent.id, new Date().toISOString());
     /** @type {Caller} */
     const caller = { agent, sub: agent.maker, level: agent.level, scope };
-    const headers = new Headers();
-    for (const [k, v] of Object.entries(req.headers)) { if (v !== undefined) { headers.set(k, Array.isArray(v) ? v.join(', ') : String(v)); } }
-    const body = req.method === 'POST' ? await bodyOf(req) : undefined;
-    // Held streams fill a LiteSpeed process's few connections, and the site's other requests then hang.
-    const listen = body && listenId(body);
-    if (listen) { return json(res, 404, { jsonrpc: '2.0', id: listen.id, error: { code: -32601, message: 'Method not found' } }); }
-    const gone = new AbortController();
-    res.on('close', () => gone.abort());
-    const request = new Request(address(scope), { method: req.method, headers, body, signal: gone.signal });
-    const r = await mcpHandler.fetch(request, { authInfo: { token: bearer[1], clientId: agent.clientName || agent.id, scopes: ['agent'], extra: { caller } } });
-    const out = {};
-    r.headers.forEach((v, k) => { out[k] = v; });
-    res.writeHead(r.status, out);
-    if (!r.body) { res.end(); return; }
-    const stream = Readable.fromWeb(/** @type {any} */ (r.body));
-    stream.on('error', () => res.destroy());
-    stream.pipe(res);
+    /** @type {Tool[]} */ let all = [];
+    return mcp.serve(req, res, { id: agent.id, label: 'agent ' + agent.id, url: address(scope), caller,
+      tools: async () => { all = await toolsFor(caller); return all.filter((t) => !t.level || rank(caller.level) >= rank(t.level)); },
+      instructions: () => instructionsFor(caller, all) });
   }
 
   /**
@@ -411,7 +347,7 @@ function createAgents(opts) {
       if (usedTimer) { clearInterval(usedTimer); usedTimer = null; }
       await feed.stop();
       await sendUsed().catch(() => {});
-      await mcpHandler.close();
+      await mcp.close();
     },
     /** Reads the feed now: call it from the site's POST <siteApi>/changed beside its own reader. */
     ping: () => { feed.poll().catch((e) => log('gateiron agents: ' + e.message)); },

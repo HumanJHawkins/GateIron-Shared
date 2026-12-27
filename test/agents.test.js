@@ -6,6 +6,10 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { Client, StreamableHTTPClientTransport } = require('@modelcontextprotocol/client');
 const { createAgents, ToolError } = require('../agents');
 
@@ -473,4 +477,45 @@ test('docs: a product tool of the same name wins; docs: false turns them off; th
   } finally { await m.close(); }
   assert.throws(() => createAgents({ gateiron: gi, clientId: 'tst', clientSecret: 'secret', mcp: site + '/_api/mcp/{scope}', siteApi: site + '/gateiron',
     name: 'X', version: '1', levels: ['read'], tools: [], docs: 'Not A Key', grantable: async () => ({ scopes: [] }) }), /docs must be a section key/);
+});
+
+// The official suite's scenarios for a server that offers tools and holds no session or stream, each with the checks
+// that cannot pass because they need what the kit does not offer: prompts, resources, elicitation and logging.
+const CONFORMANCE = {
+  '2026-07-28': { 'server-stateless': ['sep-2575-http-server-no-independent-requests-on-stream', 'sep-2575-missing-capability-http-400',
+    'sep-2575-server-no-log-without-loglevel', 'sep-2575-server-rejects-undeclared-capability'],
+  caching: ['sep-2549-prompts-list-caching-hints', 'sep-2549-resources-list-caching-hints', 'sep-2549-resources-templates-list-caching-hints'],
+  'tools-list': [], 'tools-call-simple-text': [], 'tools-call-error': [], 'dns-rebinding-protection': [] },
+  '2025-11-25': { 'server-initialize': [], ping: [], 'tools-list': [], 'tools-call-simple-text': [], 'tools-call-error': [],
+    'dns-rebinding-protection': [] },
+};
+test('the official conformance suite', async (t) => {
+  let k;
+  const srv = http.createServer((req, res) => {
+    req.headers.authorization = 'Bearer ' + writeKey;   // the suite sends none
+    k.handler(req, res, () => { res.writeHead(404); res.end(); });
+  });
+  await new Promise((r) => { srv.listen(0, '127.0.0.1', r); });
+  const at = 'http://127.0.0.1:' + srv.address().port;
+  k = createAgents({ gateiron: gi, clientId: 'tst', clientSecret: 'secret', mcp: at + '/_api/mcp/{scope}', siteApi: at + '/gateiron', name: 'Test Site', version: '1.0.0',
+    levels: ['read', 'write'], docs: false, log: () => {}, grantable: async () => ({ scopes: [] }), maxPerAgent: 8,
+    tools: [
+      { name: 'test_simple_text', title: 'Text', description: 'Text.', run: () => 'This is a simple text response for testing.' },
+      { name: 'test_error_handling', title: 'Error', description: 'Error.', run: () => { throw new ToolError('This tool intentionally returns an error for testing'); } },
+    ] });
+  const bin = path.join(__dirname, '..', 'node_modules', '@modelcontextprotocol', 'conformance', 'dist', 'index.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-conformance-'));   // it writes ./results
+  await Promise.all(Object.entries(CONFORMANCE).flatMap(([version, scenarios]) => Object.entries(scenarios).map(([name, cannot]) => t.test(version + ' ' + name, async () => {
+    const p = spawn(process.execPath, [bin, 'server', '--url', at + '/_api/mcp/org1', '--scenario', name, '--spec-version', version], { cwd: dir });
+    let out = ''; p.stdout.on('data', (c) => { out += c; }); p.stderr.on('data', (c) => { out += c; });
+    await new Promise((r) => { p.on('close', r); });
+    // eslint-disable-next-line no-control-regex
+    out = out.replace(/\x1b\[[0-9;]*m/g, '');
+    const checks = [...out.matchAll(/^\S+Z \[(\S+)\s*\] (\w+)/gm)];
+    assert.ok(checks.some((c) => c[2] === 'SUCCESS'), out.slice(-2000));
+    assert.deepEqual(checks.filter((c) => c[2] === 'FAILURE').map((c) => c[1]).sort(), cannot, out.slice(-3000));
+  }))));
+  await k.stop();
+  srv.close();
+  fs.rmSync(dir, { recursive: true, force: true });
 });

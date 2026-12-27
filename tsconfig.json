@@ -26,6 +26,7 @@
     "sync.js",
     "prefs.js",
     "agents.js",
+    "mcp.js",
     "assets/settings.js",
     "assets/prefsNav.js",
     "assets/forms.js",

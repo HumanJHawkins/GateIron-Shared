@@ -1,6 +1,6 @@
 {
   "name": "gateiron-shared",
-  "version": "0.52.3",
+  "version": "0.53.0",
   "description": "GateIron's house style: palette, faces, top bar, footer and components, shared by every GateIron site.",
   "license": "MIT",
   "author": "GateIron, LLC",
@@ -24,7 +24,8 @@
     "./sync": "./sync.js",
     "./prefs": "./prefs.js",
     "./possessive": "./assets/possessive.js",
-    "./agents": "./agents.js"
+    "./agents": "./agents.js",
+    "./mcp": "./mcp.js"
   },
   "bin": {
     "gateiron-minify": "minify.js"
@@ -38,6 +39,7 @@
     "sync.js",
     "prefs.js",
     "agents.js",
+    "mcp.js",
     "minify.js",
     "assets",
     "docs",
@@ -55,6 +57,7 @@
   "sideEffects": false,
   "devDependencies": {
     "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/conformance": "0.2.0",
     "@tiptap/core": "3.31.4",
     "@tiptap/extension-highlight": "3.31.4",
     "@tiptap/extension-list": "3.31.4",

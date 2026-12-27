@@ -49,9 +49,14 @@ app.post('/gateiron/changed', (req, res) => { agents.ping(); res.status(204).end
   than the site's (or `opts.origins`) gets 403.
 - A tool: `name` (64 characters at most, `A-Z a-z 0-9 _ . -`), `title`, `description`, `input` and `output` as JSON
   Schema, `level` (the lowest level that sees it; none for every level), `readOnly`, `destructive` (true unless
-  `readOnly` or set false), `idempotent`, `openWorld`, and `run(args, caller)`. A string answers as text; anything
+  `readOnly` or set false), `idempotent`, `openWorld`, and `run(args, caller, { signal })`. A string answers as text; anything
   else as JSON, and as `structuredContent` when `output` is given. A `ToolError` answers its message to the agent;
   any other throw is logged and answers "<name> failed."
+- A call ends within `callMs` (30000): past it the agent is told the tool gave no answer, and one line is logged.
+  `signal` fires then, and when the client leaves; pass it to `fetch` or a query, or the work goes on unheard.
+- `maxAtOnce` (8) calls run at once in a process and `maxPerAgent` (4) for one agent. One past that waits up to `waitMs`
+  (5000) for a place, then gets 503 with `Retry-After: 1`. Calls are never counted by the minute or the hour.
+- A client may keep the tool list for five minutes, so a changed level shows there late; every call is still checked.
 - `tools` is an array, or `async (caller) => Tool[]` called for each request, so the list can follow the scope's
   settings. Either way a tool above `caller.level` is left out after it, and `tools/list` and `tools/call` see the
   same list: a call to a tool not in it is refused as unknown.
