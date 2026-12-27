@@ -179,3 +179,25 @@ test('discover and tools/list may be kept five minutes; a body over 4 MiB throws
   assert.throws(() => createMcp({ name: 'x', version: '1', callMs: 0 }), /callMs/);
   await s.close();
 });
+
+test('maxBody lets a larger request through, read by the kit or by the site already, in both eras', async () => {
+  const file = Buffer.alloc(5 * 1024 * 1024, 1).toString('base64');
+  const attach = { name: 'attach', title: 'Attach', description: 'x', input: { type: 'object', properties: { file: { type: 'string' } } }, run: ({ file: f }) => 'took ' + Buffer.from(f, 'base64').length };
+  const mcp = createMcp({ name: 'T', version: '1', maxBody: 8 * 1024 * 1024, log: () => {} });
+  const small = createMcp({ name: 'T', version: '1', log: () => {} });
+  const srv = http.createServer(async (req, res) => {
+    if (req.url === '/parsed') { const c = []; for await (const x of req) { c.push(x); } /** @type {any} */ (req).body = JSON.parse(Buffer.concat(c).toString()); }
+    (req.url === '/small' ? small : mcp).serve(req, res, { id: 'a', label: 'a', url: 'http://127.0.0.1/mcp', caller: {}, tools: () => [attach] })
+      .catch((e) => { res.writeHead(e.status || 500); res.end(); });
+  });
+  await new Promise((r) => { srv.listen(0, '127.0.0.1', r); });
+  const send = (path, version, bytes) => fetch('http://127.0.0.1:' + srv.address().port + path, { method: 'POST', signal: AbortSignal.timeout(8000),
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': version, 'mcp-method': 'tools/call', 'mcp-name': 'attach' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { _meta: version === '2026-07-28' ? META : undefined, name: 'attach', arguments: { file: bytes } } }) });
+  for (const version of ['2026-07-28', '2025-11-25']) {
+    for (const path of ['/read', '/parsed']) { assert.match(await (await send(path, version, file)).text(), /took 5242880/, path + ' ' + version); }
+    assert.equal((await send('/read', version, file + file)).status, 413);
+    assert.equal((await send('/small', version, file)).status, 413);
+  }
+  srv.closeAllConnections(); srv.close();
+});

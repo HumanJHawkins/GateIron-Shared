@@ -3,6 +3,10 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.53.1 — 2026-12-26
+
+- `agents`, `mcp`: `maxBody` sets the largest request, 4 MiB unless given (GN-3448).
+
 ## 0.53.0 — 2026-12-26
 
 - `agents` (GN-3441): a tool call ends within `callMs` (30 seconds); `run` gets `{ signal }`, which fires at the

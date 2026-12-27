@@ -93,6 +93,7 @@ function docsToolsFor(opts, f) {
  *   docs?: string | false, grantable: (sub: string) => Promise<{ scopes: any[] }>,
  *   onChange?: (agent: Agent) => any, origins?: string[], issuer?: string, fetch?: typeof fetch, pollMs?: number,
  *   callMs?: number, maxAtOnce?: number, maxPerAgent?: number, waitMs?: number,
+ *   maxBody?: number,
  *   log?: (msg: string) => void }} opts
  */
 function createAgents(opts) {
@@ -253,7 +254,7 @@ function createAgents(opts) {
 
   // THE MCP ENDPOINT (./mcp.js), for one agent: the caller's tools that its level allows, and its instructions.
   const mcp = createMcp({ name: opts.name, version: opts.version, callMs: opts.callMs, maxAtOnce: opts.maxAtOnce,
-    maxPerAgent: opts.maxPerAgent, waitMs: opts.waitMs, log: (m) => log('gateiron agents ' + m) });
+    maxPerAgent: opts.maxPerAgent, waitMs: opts.waitMs, maxBody: opts.maxBody, log: (m) => log('gateiron agents ' + m) });
 
   async function serveMcp(req, res, scope) {
     const o = req.headers.origin;

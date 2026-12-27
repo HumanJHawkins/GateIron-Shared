@@ -5,7 +5,6 @@
 
 const { Readable } = require('stream');
 
-const BODY_MAX = 4 * 1024 * 1024;
 const CUT_MS = 2000;            // after the deadline, how long a response has to end before it is cut
 const LIST_TTL_MS = 5 * 60 * 1000;
 
@@ -65,15 +64,15 @@ function places(max, perKey, waitMs) {
   });
 }
 
-/** The request's body, whether or not the site has read it already. @param {any} req @returns {Promise<string | Buffer>} */
-function bodyOf(req) {
+/** The request's body, whether or not the site has read it already. @param {any} req @param {number} max @returns {Promise<string | Buffer>} */
+function bodyOf(req, max) {
   if (typeof req.body === 'string' || Buffer.isBuffer(req.body)) { return Promise.resolve(req.body); }
   if (req.body !== undefined && typeof req.body === 'object') { return Promise.resolve(JSON.stringify(req.body)); }
   return new Promise((resolve, reject) => {
     /** @type {Buffer[]} */ let chunks = []; let size = 0;
     req.on('data', (/** @type {Buffer} */ c) => {
       size += c.length;
-      if (size <= BODY_MAX) { chunks.push(c); } else { chunks = []; reject(Object.assign(new Error('too large'), { status: 413 })); }
+      if (size <= max) { chunks.push(c); } else { chunks = []; reject(Object.assign(new Error('too large'), { status: 413 })); }
     });
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
@@ -83,11 +82,11 @@ function bodyOf(req) {
 
 /**
  * @param {{ name: string, version: string, title?: string, callMs?: number, maxAtOnce?: number, maxPerAgent?: number,
- *   waitMs?: number, log?: (msg: string) => void }} opts
+ *   waitMs?: number, maxBody?: number, log?: (msg: string) => void }} opts
  */
 function createMcp(opts) {
-  const { callMs = 30000, maxAtOnce = 8, maxPerAgent = 4, waitMs = 5000 } = opts;
-  for (const [k, v] of Object.entries({ callMs, maxAtOnce, maxPerAgent, waitMs })) {
+  const { callMs = 30000, maxAtOnce = 8, maxPerAgent = 4, waitMs = 5000, maxBody = 4 * 1024 * 1024 } = opts;
+  for (const [k, v] of Object.entries({ callMs, maxAtOnce, maxPerAgent, waitMs, maxBody })) {
     if (!Number.isInteger(v) || v < 1) { throw new Error(k + ' must be a whole number above 0'); }
   }
   const log = opts.log || ((m) => console.error(m));
@@ -148,9 +147,9 @@ function createMcp(opts) {
     return server;
   }
   const mcpHandler = sdk.createMcpHandler((ctx) => { const x = /** @type {any} */ (ctx.authInfo).extra; return serverFor(x.who, x.signal); },
-    { onerror: (e) => log('mcp: ' + e.message) });
+    { maxRequestBodySize: maxBody, onerror: (e) => log('mcp: ' + e.message) });
 
-  /** Answers one request whose caller the site has checked. Throws with .status 413 for a body over 4 MiB. */
+  /** Answers one request whose caller the site has checked. Throws with .status 413 for a body over maxBody. */
   async function serve(/** @type {any} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Who} */ who) {
     if (res.closed || res.destroyed) { return; }
     if (req.method !== 'POST') { return json(res, 405, rpcError(null, -32000, 'Method not allowed.'), { allow: 'POST' }); }
@@ -179,7 +178,7 @@ function createMcp(opts) {
     res.on('close', over);
     deadline();
     try {
-      const body = await bodyOf(req);
+      const body = await bodyOf(req, maxBody);
       /** @type {any} */ let sent = null;
       try { sent = JSON.parse(body.toString()); } catch (e) { /* the SDK answers a parse error */ }
       const one = sent && !Array.isArray(sent) ? sent : {};
