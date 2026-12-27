@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.52.3 — 2026-12-26
+
+- `agents`: the MCP endpoint no longer offers `tools.listChanged`, and answers `subscriptions/*` with -32601, so
+  clients hold no stream open (GN-3435).
+
 ## 0.52.2 — 2026-12-22
 
 - `prefs`: `get` marks the defaults it answers for a person GateIron does not answer for with `unknown: true`; `set`

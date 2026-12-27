@@ -43,7 +43,7 @@ app.use(agents.handler);
 app.post('/gateiron/changed', (req, res) => { agents.ping(); res.status(204).end(); });   // beside the site's own reader
 ```
 
-- `handler` serves `POST` (and the SDK's answers to `GET` and `DELETE`) at every address the `mcp` pattern makes,
+- `handler` serves `POST` (`GET`, `DELETE` and `subscriptions/*` are refused) at every address the `mcp` pattern makes,
   `GET /.well-known/oauth-protected-resource/<that path>`, and `POST <siteApi>/agents/grantable`; anything else goes
   to `next()`. A call with no key or a bad one gets 401 with the metadata's address; a call with an `Origin` other
   than the site's (or `opts.origins`) gets 403.

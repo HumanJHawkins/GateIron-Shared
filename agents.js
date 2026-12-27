@@ -263,8 +263,9 @@ function createAgents(opts) {
   async function serverFor(/** @type {Caller} */ caller) {
     const tools = await toolsFor(caller);
     const instructions = await instructionsFor(caller, tools);
-    // tools declared up front: a caller with no tools lists none, rather than finding tools/list missing.
-    const server = new sdk.McpServer({ name: opts.name, version: opts.version }, { capabilities: { tools: {} }, instructions });
+    // tools declared up front: a caller with no tools lists none, rather than finding tools/list missing. listChanged is
+    // the SDK's default, and has each client hold a stream open for a notice no site sends.
+    const server = new sdk.McpServer({ name: opts.name, version: opts.version }, { capabilities: { tools: { listChanged: false } }, instructions });
     for (const t of tools) {
       if (t.level && rank(caller.level) < rank(t.level)) { continue; }
       server.registerTool(t.name, {
@@ -299,6 +300,12 @@ function createAgents(opts) {
     return Buffer.concat(chunks);
   }
 
+  /** { id } of a request to hold a notification stream open, else null. */
+  function listenId(body) {
+    let m; try { m = JSON.parse(body.toString()); } catch (e) { return null; }
+    return m && typeof m.method === 'string' && m.method.startsWith('subscriptions/') ? { id: m.id === undefined ? null : m.id } : null;
+  }
+
   async function serveMcp(req, res, scope) {
     const o = req.headers.origin;
     if (o && !origins.has(o)) { return json(res, 403, { error: 'Origin not allowed.' }); }
@@ -316,7 +323,9 @@ function createAgents(opts) {
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) { if (v !== undefined) { headers.set(k, Array.isArray(v) ? v.join(', ') : String(v)); } }
     const body = req.method === 'POST' ? await bodyOf(req) : undefined;
-    // A stream (subscriptions/listen) ends when the client leaves, which frees its place.
+    // Held streams fill a LiteSpeed process's few connections, and the site's other requests then hang.
+    const listen = body && listenId(body);
+    if (listen) { return json(res, 404, { jsonrpc: '2.0', id: listen.id, error: { code: -32601, message: 'Method not found' } }); }
     const gone = new AbortController();
     res.on('close', () => gone.abort());
     const request = new Request(address(scope), { method: req.method, headers, body, signal: gone.signal });

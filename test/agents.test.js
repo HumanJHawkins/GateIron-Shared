@@ -225,29 +225,24 @@ test('Last Used goes to GateIron in one report', async () => {
   assert.equal(usedReports.length, 1, 'nothing new, nothing sent');
 });
 
-test('a subscription streams, and one the client leaves frees its place: after 1,100 left, a new one still opens', async () => {
+test('no stream is held: tools.listChanged is not offered, and a listen or a GET is refused at once', async () => {
   const c = new Client({ name: 'test', version: '1' }, { versionNegotiation: { mode: { pin: '2026-07-28' } }, listChanged: { tools: { onChanged: () => {} } } });
   const t0 = Date.now();
   await c.connect(new StreamableHTTPClientTransport(new URL(site + '/_api/mcp/org1'), { requestInit: { headers: { authorization: 'Bearer ' + writeKey } } }), { timeout: 5000 });
   assert.ok(Date.now() - t0 < 2000, 'a client that listens for tool changes connects at once: ' + (Date.now() - t0) + ' ms');
+  assert.notEqual(c.getServerCapabilities().tools.listChanged, true);
+  assert.ok((await c.listTools()).tools.length, 'and lists the tools');
   await c.close();
-  for (let i = 0; i < 11; i++) {
-    await Promise.all(Array.from({ length: 100 }, async () => {
-      const gone = new AbortController();
-      const r = await listen(writeKey, gone.signal);
-      const rd = r.body.getReader();
-      await rd.read();
-      gone.abort();
-      await rd.cancel().catch(() => {});
-    }));
-  }
-  const gone = new AbortController();
-  const r = await listen(writeKey, AbortSignal.any([gone.signal, AbortSignal.timeout(3000)]));
-  assert.equal(r.status, 200);
-  assert.equal(r.headers.get('content-type'), 'text/event-stream');
-  const first = Buffer.from((await r.body.getReader().read()).value || []).toString();
-  assert.doesNotMatch(first, /limit/i, 'no "Subscription limit reached": ' + first.slice(0, 120));
-  gone.abort();
+  const r = await listen(writeKey, AbortSignal.timeout(3000));
+  assert.equal(r.status, 404);
+  assert.deepEqual(await r.json(), { jsonrpc: '2.0', id: 1, error: { code: -32601, message: 'Method not found' } });
+  const unknown = await fetch(site + '/_api/mcp/org1', { method: 'POST', signal: AbortSignal.timeout(3000), headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
+    authorization: 'Bearer ' + writeKey, 'mcp-protocol-version': '2026-07-28', 'mcp-method': 'no/such' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'no/such', params: { _meta: META } }) });
+  assert.equal(unknown.status, r.status, 'the status the SDK gives any unknown method');
+  await unknown.text();
+  const g = await fetch(site + '/_api/mcp/org1', { signal: AbortSignal.timeout(3000), headers: { accept: 'text/event-stream', authorization: 'Bearer ' + writeKey } });
+  assert.equal(g.status, 405);
+  await g.text();
 });
 
 test('an address the site\'s router would not take as the MCP path goes to the site', async () => {
