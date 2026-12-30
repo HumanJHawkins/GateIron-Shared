@@ -151,6 +151,11 @@
       if (place && !place.el.contains(/** @type {Node} */ (e.target))) { place = null; }
     }, true);
     doc.addEventListener('keydown', function () { keys = true; }, true);
+    // A control that let go of the focus itself, still there and on (blur(), a phone's Done), gives the place up too.
+    doc.addEventListener('focusout', function (e) {
+      if (e.relatedTarget || !doc.hasFocus()) { return; }
+      setTimeout(function () { if (place && place.el === e.target && doc.activeElement === doc.body && usable(place.el)) { place = null; } }, 0);
+    });
     new MutationObserver(look).observe(doc.documentElement, { subtree: true, childList: true, attributeFilter: ['disabled', 'hidden', 'open'] });
     if (doc.body) { speaker(); } else { doc.addEventListener('DOMContentLoaded', speaker); }
   }

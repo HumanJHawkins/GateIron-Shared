@@ -77,6 +77,20 @@ browserTest('the page\'s own choice and a click on nothing stand', async (t) => 
   assert.equal(await focus(t), 'BODY');
 });
 
+browserTest('a field that let go of the focus itself is not given it back', async (t) => {
+  await t.eval('(() => { document.getElementById("email").focus(); document.activeElement.blur(); })()');
+  await settle();
+  await t.eval('document.getElementById("list").append(document.createElement("li"))');
+  await settle();
+  assert.equal(await focus(t), 'BODY');
+});
+
+browserTest('a row moved in its list keeps the focus', async (t) => {
+  await t.eval('(() => { document.getElementById("b1").focus(); document.getElementById("list").append(document.getElementById("r1")); })()');
+  await settle();
+  assert.equal(await focus(t), 'b1');
+});
+
 browserTest('a refused field is marked, described and focused until it is changed', async (t) => {
   const field = () => t.eval('(() => { const e = document.getElementById("email"); return [e.getAttribute("aria-invalid"), e.getAttribute("aria-describedby"), document.activeElement === e]; })()');
   await t.eval('(() => { const m = document.getElementById("msg"); m.textContent = "Enter an email address."; for (let i = 0; i < 2; i++) { GateIronAccess.refuse(document.getElementById("email"), m); } })()');

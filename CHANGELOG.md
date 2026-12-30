@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.56.1 — 2026-12-30
+
+- `access.js`: a control that lets go of the focus itself (`blur()`, a phone's Done) is not given it back at the next
+  change to the page.
+
 ## 0.56.0 — 2026-12-30
 
 - New `assets/access.js` (GN-3587, docs/access.md): the focus is given back when a page's script disables, hides or
