@@ -83,6 +83,10 @@ Each contract a site builds against has its own page, published at https://GateI
 - [What belongs here](docs/scope.md)
 - [Versioning](docs/versioning.md)
 
+## AI Statement
+
+I use AI where it makes sense, directing it to avoid common AI issues and fixing any that remain.
+
 ## License
 
 MIT for the code and its documentation. `NOTICE` says what it does not cover:
