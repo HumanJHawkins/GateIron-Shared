@@ -52,6 +52,8 @@ on load, and `GateIronSettings.wire(el)` wires one added later.
   `query: old.querySelector('[data-gi-settings-search]').value` to the new one.
 - `accountHref` adds "GateIron Account": GateIron.com's Account page, as the tab's account
   (`?as=<sub>`), for everything about the account itself. A site's page holds only its own settings.
+- `from`, the site's ns, gives that link and any `action` row's link to GateIron the way back
+  ([Back from GateIron](way-back.md)).
 - The words are options, with these defaults: `title` Preferences, `searchLabel` Search preferences,
   `navLabel` Categories, `emptyText` No preferences match, `resetLabel` Reset, `modifiedLabel` Modified,
   `savedText` Saved, `failedText` Could not save, `failedRowText` Could not save. Try again. (shown under a row whose save failed), `accountLabel` GateIron Account,

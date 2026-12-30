@@ -9,7 +9,8 @@
 // [data-gi-prefs-page] on the list and its [data-gi-prefs-list] on a page). Above 48rem nothing changes.
 //
 //   nav:  { groups: [{ id, label, items: [{ id, label, href, current?, external?, sections?: [{ id, label, href }] }] }] }
-//   opts: { current: an item's id or href (else each item's own current), list, navLabel, menuLabel, backLabel }
+//   opts: { current: an item's id or href (else each item's own current), list, from, navLabel, menuLabel, backLabel }
+//   from: the site's ns, on a site's own page: its links to GateIron carry the way back (wayBack.js).
 (function (/** @type {any} */ root, api) {
   if (typeof module === 'object' && module.exports) { module.exports = api; } else { root.GateIronPrefsNav = api; }
   if (typeof document !== 'undefined' && typeof module === 'undefined') {
@@ -31,7 +32,7 @@
    * @typedef {{ id: string, label: string, href: string, external?: boolean, current?: boolean,
    *   sections?: { id: string, label: string, href: string }[] }} PrefsNavItem
    * @typedef {{ groups?: { id: string, label: string, items?: PrefsNavItem[] }[] }} PrefsNav
-   * @typedef {{ current?: string | null, list?: string | null, navLabel?: string, menuLabel?: string, backLabel?: string }} PrefsNavOptions
+   * @typedef {{ current?: string | null, list?: string | null, from?: string, navLabel?: string, menuLabel?: string, backLabel?: string }} PrefsNavOptions
    */
   /** @param {PrefsNav | null | undefined} nav @param {PrefsNavOptions} [opts] @returns {string} */
   function prefsNavHtml(nav, opts) {
@@ -43,6 +44,8 @@
     var open = null;
     groups.forEach(function (g) { (g.items || []).forEach(function (i) { if (!open && isCurrent(i)) { open = i; } }); });
     var id = 'gi-prefs-nav-' + (++count);
+    // An external item is a site's own screen; any other whole address is GateIron's.
+    var mark = function (item, href) { return o.from && !item.external && /^https?:/i.test(href) ? ' data-gi-from="' + esc(o.from) + '"' : ''; };
     var list = o.list != null && o.list !== '';
     // The list's own screen: its address is current, or nothing is.
     var home = list && (o.current === o.list || (!open && o.current == null));
@@ -59,9 +62,9 @@
           + '<ul aria-labelledby="' + hid + '">' + (g.items || []).map(function (i) {
             var cur = isCurrent(i);
             return '<li><a href="' + esc(i.href) + '" data-gi-item="' + esc(i.id) + '"'
-              + (i.external ? ' class="gi-prefs-nav-external"' : '') + (cur ? ' aria-current="page"' : '') + '>' + esc(i.label) + '</a>'
+              + mark(i, i.href) + (i.external ? ' class="gi-prefs-nav-external"' : '') + (cur ? ' aria-current="page"' : '') + '>' + esc(i.label) + '</a>'
               + (cur && i.sections && i.sections.length ? '<ul class="gi-prefs-nav-sections">' + i.sections.map(function (s) {
-                return '<li><a href="' + esc(s.href) + '" data-gi-section="' + esc(s.id) + '">' + esc(s.label) + '</a></li>';
+                return '<li><a href="' + esc(s.href) + '" data-gi-section="' + esc(s.id) + '"' + mark(i, s.href) + '>' + esc(s.label) + '</a></li>';
               }).join('') + '</ul>' : '')
               + '</li>';
           }).join('') + '</ul></div>';

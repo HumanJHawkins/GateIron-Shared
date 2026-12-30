@@ -15,6 +15,8 @@ Serve `prefsNav.js` and `prefsNav.css` and load the script with `defer`; it wire
 own screen) carries an arrow. Below 48rem the list folds behind a button naming the open item. The words
 `navLabel` and `menuLabel` (both Preferences) are options; `prefsNav.css` lists its custom properties.
 
+A site passes `from`, its ns, so its links to GateIron carry the way back ([Back from GateIron](way-back.md)).
+
 A page that has an address of its own for the list opens it on a phone as a phone's settings do, the list
 first and then each page:
 

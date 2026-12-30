@@ -3,6 +3,13 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.55.0 — 2026-12-30
+
+- New `wayBack` (GN-3128): a link to a GateIron.com page carries the page it was opened from, and GateIron shows Back
+  to the site there. `settingsHtml` and `prefsNavHtml` take `from`, the site's ns, and mark their GateIron links; the
+  page loads `assets/wayBack.js`. A link the site draws itself takes `data-gi-from`, and one a script opens
+  `GateIronWayBack.withBack(href, ns)`.
+
 ## 0.54.0 — 2026-12-30
 
 - New `html` and `raw`: a tagged template that escapes every value unless it is its own kind, on the server and, from

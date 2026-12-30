@@ -31,7 +31,7 @@
    */
   /** @typedef {{ id: string, label: string, description?: string, rows: SettingsRow[] }} SettingsCategory */
   /**
-   * @typedef {{ categories?: SettingsCategory[], layout?: 'list', start?: string | null, query?: string, accountHref?: string,
+   * @typedef {{ categories?: SettingsCategory[], layout?: 'list', start?: string | null, query?: string, accountHref?: string, from?: string,
    *   backLabel?: string, title?: string, searchLabel?: string, navLabel?: string, emptyText?: string, resetLabel?: string,
    *   modifiedLabel?: string, savedText?: string, failedText?: string, failedRowText?: string, accountLabel?: string,
    *   modeLabel?: string }} SettingsOptions
@@ -67,7 +67,11 @@
   // select whose options are all numbers gives numbers.
   function str(v) { return v === true ? 'true' : v === false ? 'false' : String(v == null ? '' : v); }
 
-  function control(row, fid, labelId, describedBy) {
+  // A whole address's origin, else null.
+  function originOf(href) { try { return new URL(href).origin; } catch (e) { return null; } }
+
+  // gi: { from, origin }, for a row's link to a GateIron page (data-gi-from, wayBack.js).
+  function control(row, fid, labelId, describedBy, gi) {
     var described = describedBy ? ' aria-describedby="' + describedBy + '"' : '';
     var dis = (row.locked ? ' disabled' : '') + described;
     var v = str(row.value);
@@ -78,7 +82,7 @@
       // The button's name is its own words; the row's label and description say what it acts on.
       var about = ' aria-describedby="' + [labelId].concat(describedBy ? [describedBy] : []).join(' ') + '"';
       return row.href && !row.locked
-        ? '<a class="btn btn-secondary btn-small gi-settings-action" id="' + fid + '" href="' + esc(row.href) + '"' + about + '>' + esc(row.actionLabel) + '</a>'
+        ? '<a class="btn btn-secondary btn-small gi-settings-action" id="' + fid + '" href="' + esc(row.href) + '"' + (gi.from && originOf(row.href) === gi.origin ? ' data-gi-from="' + esc(gi.from) + '"' : '') + about + '>' + esc(row.actionLabel) + '</a>'
         : '<button type="button" class="btn btn-secondary btn-small gi-settings-action" id="' + fid + '"' + (row.locked ? ' disabled' : '') + about + '>' + esc(row.actionLabel) + '</button>';
     }
     if (row.type === 'text') {
@@ -137,7 +141,7 @@
       + (valued && row.source != null ? '<p class="gi-settings-source" data-gi-row-source' + (row.source ? '' : ' hidden') + '>' + esc(row.source) + '</p>' : '')
       + '<p class="gi-settings-failed" data-gi-row-failed hidden>' + esc(w.failedRowText) + '</p>'
       + '</div>'
-      + '<div class="gi-settings-control">' + (own ? String(row.controlHtml) : control(row, fid, labelId, describedBy)) + modeSelect + '</div>'
+      + '<div class="gi-settings-control">' + (own ? String(row.controlHtml) : control(row, fid, labelId, describedBy, w.gi)) + modeSelect + '</div>'
       + (!resettable || row.locked ? '' : '<div class="gi-settings-state"><span class="gi-settings-modified">' + esc(w.modifiedLabel) + '</span>'
         + '<button type="button" class="btn btn-quiet btn-small gi-settings-reset" aria-label="' + esc(w.resetLabel + ' ' + row.label) + '">' + esc(w.resetLabel) + '</button></div>')
       + '</div>';
@@ -153,6 +157,7 @@
     var cats = o.categories || [];
     var list = o.layout === 'list';
     w.listIds = list;
+    w.gi = { from: o.from, origin: originOf(o.accountHref) || 'https://gateiron.com' };
     var modified = function (r) {
       if (r.locked) { return false; }
       if (r.controlHtml == null && r.type !== 'action' && typeof r.modified === 'boolean') { return r.modified; }
@@ -183,7 +188,7 @@
       + '<nav class="gi-settings-nav" aria-label="' + esc(w.navLabel) + '"><ul>' + cats.map(function (c) {
         return '<li><a href="#' + esc(c.id) + '" data-gi-cat="' + esc(c.id) + '">' + esc(c.label) + '</a></li>';
       }).join('') + '</ul></nav>'
-      + (o.accountHref ? '<a class="gi-settings-account" href="' + esc(o.accountHref) + '">' + esc(w.accountLabel) + '</a>' : '')
+      + (o.accountHref ? '<a class="gi-settings-account" href="' + esc(o.accountHref) + '"' + (o.from ? ' data-gi-from="' + esc(o.from) + '"' : '') + '>' + esc(w.accountLabel) + '</a>' : '')
       + '</div>'
       + '<div class="gi-settings-pane">'
       + '<a class="gi-settings-back" href="#" data-gi-settings-back>' + esc(back) + '</a>'

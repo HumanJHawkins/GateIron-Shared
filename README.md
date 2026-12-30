@@ -67,6 +67,7 @@ Each contract a site builds against has its own page, published at https://GateI
 - [Theme](docs/theme.md)
 - [Settings page](docs/settings.md)
 - [Preferences navigation](docs/prefs-nav.md)
+- [Back from GateIron](docs/way-back.md): the site's links to GateIron.com pages, and Back to the site there
 - [Confirmation dialog](docs/confirm.md)
 - [Editor and Markdown](docs/editor.md)
 - [Reskinning](docs/reskinning.md)
