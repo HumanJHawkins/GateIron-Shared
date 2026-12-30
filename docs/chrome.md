@@ -5,7 +5,7 @@
 Plain data in, HTML strings out.
 
 ```js
-const { page, skipLink, topBar, siteFooter, initials, assetUrl, esc } = require('gateiron-shared');
+const { page, skipLink, topBar, siteFooter, initials, assetUrl, esc, html, raw } = require('gateiron-shared');
 ```
 
 ### `topBar(opts)`
@@ -79,6 +79,20 @@ throws, naming its replacement.
 
 For a site rendering part of the bar itself and wanting the same initials,
 addresses and escaping.
+
+### `` html`...` ``, `raw(markup)`
+
+```js
+html`<p title="${title}">${name}</p>${rows.map((r) => html`<li>${r.label}</li>`)}`
+```
+
+Every value is escaped unless it is itself `` html`...` `` or `raw(...)`, which places trusted markup as it is. An array
+prints its items one after another; `null`, `undefined` and booleans print nothing, so write `String(flag)` in a data
+attribute. The result is an object: `String(it)` for `innerHTML` or a response, since adding it to a string makes
+text, which the next `html` escapes. Put an attribute's value in quotes. Escaping does not make a value safe inside a
+`<script>` or `<style>`, nor check an address's scheme (`javascript:`).
+
+In a page, `account.js` offers the same as `GateIronChrome.html` and `GateIronChrome.raw`.
 
 ## Bar and footer sizes
 

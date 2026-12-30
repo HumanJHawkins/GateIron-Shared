@@ -4,7 +4,7 @@
 // Nothing here may touch a request object. GateIron substitutes its chrome into
 // static HTML at serve time, with no request in scope.
 
-const { esc, initials, accountHtml } = require('./assets/account.js');
+const { esc, html, raw, initials, accountHtml } = require('./assets/account.js');
 
 /** Where the site serves this package's assets, and the cache marker it stamps. @typedef {{ base?: string, version?: string }} Assets */
 /** A menu entry: a link, a form that changes state, or a button the page binds.
@@ -217,6 +217,8 @@ const VERSION = require('./package.json').version;
 module.exports = {
   VERSION,
   esc,
+  html,
+  raw,
   assetUrl,
   initials,
   gateMark,

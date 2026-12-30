@@ -3,6 +3,11 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.54.0 — 2026-12-30
+
+- New `html` and `raw`: a tagged template that escapes every value unless it is its own kind, on the server and, from
+  `account.js`, in a page as `GateIronChrome.html` (GN-1724).
+
 ## 0.53.1 — 2026-12-26
 
 - `agents`, `mcp`: `maxBody` sets the largest request, 4 MiB unless given (GN-3448).

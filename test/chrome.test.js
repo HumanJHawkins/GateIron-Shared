@@ -513,3 +513,24 @@ test('page writes the person\'s two densities on <html> and loads density.js in 
   assert.equal(brand.densityAttrs({ densityMouse: 'compact' }), ' data-gi-density-mouse="compact"');
   assert.equal(brand.densityAttrs(), '');
 });
+
+test('html`` escapes every value but its own kind', () => {
+  const { html, raw } = brand;
+  const nasty = '<script>alert("x")</script> & \'';
+  const safe = '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;';
+  assert.equal(String(html`<p title="${nasty}">${nasty}</p>`), `<p title="${safe}">${safe}</p>`);
+  assert.equal(String(html`<ul>${['a<b', html`<li>${'c<d'}</li>`]}</ul>`), '<ul>a&lt;b<li>c&lt;d</li></ul>');
+  assert.equal(String(html`${null}${undefined}${false}${true}|${0}|${''}`), '|0|');
+  assert.equal(String(html`${raw('<b>x</b>')}${raw(null)}`), '<b>x</b>');
+  // Joined to a string it is text again; data that only looks like Html is text too.
+  assert.equal(String(html`${html`<b>` + '<i>'}`), '&lt;b&gt;&lt;i&gt;');
+  assert.equal(String(html`${{ text: '<b>', toString() { return '<i>'; } }}`), '&lt;i&gt;');
+  assert.equal(JSON.stringify({ body: html`<b>${'<'}</b>` }), '{"body":"<b>&lt;</b>"}');
+});
+
+test('html`` and raw in a page: GateIronChrome, from account.js', () => {
+  const page = {};
+  new Function('self', fs.readFileSync(path.join(__dirname, '../assets/account.js'), 'utf8')).call(page, page);
+  const { html, raw } = page.GateIronChrome;
+  assert.equal(String(html`<b>${'<i>'}${raw('<br>')}</b>`), '<b>&lt;i&gt;<br></b>');
+});

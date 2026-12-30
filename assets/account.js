@@ -11,6 +11,33 @@
   /** @param {any} v @returns {string} */
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
 
+  /** HTML safe to place in a page: made by html`` or vouched for by raw(). */
+  class Html {
+    /** @param {string} text */
+    constructor(text) { this.text = text; }
+    toString() { return this.text; }
+    toJSON() { return this.text; }
+  }
+  // An array prints its items one after another; null, undefined, true and false print nothing.
+  /** @param {any} v @returns {string} */
+  function print(v) {
+    if (v instanceof Html) { return v.text; }
+    if (Array.isArray(v)) { return v.map(print).join(''); }
+    return typeof v === 'boolean' ? '' : esc(v);
+  }
+  /**
+   * html`<p title="${title}">${name}</p>`: every value is escaped unless it is itself html`` or raw().
+   * An attribute's value goes in quotes; a script, a style or an address's scheme is not made safe by escaping.
+   * @param {ArrayLike<string>} strings @param {...any} values @returns {Html}
+   */
+  function html(strings, ...values) {
+    var out = strings[0];
+    for (var i = 1; i < strings.length; i++) { out += print(values[i - 1]) + strings[i]; }
+    return new Html(out);
+  }
+  /** Trusted markup, placed as it is. Never a person's text. @param {any} markup @returns {Html} */
+  function raw(markup) { return markup instanceof Html ? markup : new Html(String(markup == null ? '' : markup)); }
+
   /** Two letters from a name, one from an address. Never empty. @param {{ name?: string | null, email?: string | null } | null | undefined} person @returns {string} */
   function initials(person) {
     var name = ((person && person.name) || '').trim();
@@ -235,5 +262,5 @@
     });
   }
 
-  return { esc: esc, initials: initials, accountHtml: accountHtml, fillAccount: fillAccount, watchAccount: watchAccount };
+  return { esc: esc, html: html, raw: raw, initials: initials, accountHtml: accountHtml, fillAccount: fillAccount, watchAccount: watchAccount };
 })());
