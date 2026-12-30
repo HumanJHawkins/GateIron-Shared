@@ -108,7 +108,7 @@
 .gi-contact-field textarea { min-height: 152px; resize: vertical; }
 .gi-contact-field input:focus,
 .gi-contact-field textarea:focus {
-  outline: none;
+  outline: 2px solid transparent;   /* drawn where forced colors take the shadow away */
   border-color: var(--focus);
   box-shadow: 0 0 0 1.5px var(--focus);
 }

@@ -1,7 +1,7 @@
 /* The editor (editor.js): a row of buttons over the text, in one box drawn like a text box. The textarea it writes to
    sits under it, unseen. `.editor .editor-bar button` outranks the house style's main button pill. Load markdown.css
    with it. */
-.editor { position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.editor { position: relative; border: 1px solid var(--field-border); border-radius: var(--radius); background: var(--surface); }
 .editor:focus-within { border-color: var(--accent); }
 .editor textarea.editor-source { position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; min-height: 0; margin: 0;
   padding: 0; border: 0; opacity: 0; pointer-events: none; resize: none; }

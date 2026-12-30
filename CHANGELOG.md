@@ -3,6 +3,15 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.56.0 — 2026-12-30
+
+- New `assets/access.js` (GN-3587, docs/access.md): the focus is given back when a page's script disables, hides or
+  removes the control that had it; `GateIronAccess.refuse(field, note)` ties a refusal to its field and
+  `GateIronAccess.say(text)` has a screen reader say a change. `page()` includes it; a site with its own shell adds
+  `<script src="/brand/access.js" defer></script>`.
+- The contact form's focused field has an outline where forced colors take its ring away, and the editor's box has the
+  edge every other field has.
+
 ## 0.55.0 — 2026-12-30
 
 - New `wayBack` (GN-3128): a link to a GateIron.com page carries the page it was opened from, and GateIron shows Back

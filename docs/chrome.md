@@ -62,7 +62,7 @@ A whole document, for sites without their own shell: `title`, `bodyHtml`, `headH
 stylesheet, so the site's own CSS wins), `lang` (default `en`), `density: 'compact'` (the bar at its
 minimum), `bodyClass`, `theme` ([Theme](theme.md)), `reduceMotion`, `densityTouch` and `densityMouse` ([Layout and
 Density](density.md)), `skipLabel`, `footer` (`siteFooter`'s options), plus everything `topBar` takes.
-It writes the charset and viewport, links `brand.css`, `density.js` and `menu.js`, puts the skip link first and
+It writes the charset and viewport, links `brand.css`, `density.js`, `menu.js` and `access.js`, puts the skip link first and
 the body in `<main id="main" tabindex="-1">`.
 
 It asks of the site: serve `assets/` at `assets.base`; a policy allowing `style-src 'self'`,

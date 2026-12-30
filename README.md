@@ -75,6 +75,7 @@ Each contract a site builds against has its own page, published at https://GateI
 - [Buttons and Tables](docs/buttons-and-tables.md)
 - [Sign in with Google](docs/google-signin.md)
 - [Forms](docs/forms.md)
+- [Keyboard and Screen Reader Help](docs/access.md)
 - [Where a sign-in returns to](docs/return-to.md)
 - [Preferences](docs/prefs.md): `gateiron-shared/prefs`
 - [The site's copy of organizations and preferences](docs/sync.md): `gateiron-shared/sync`

@@ -30,6 +30,7 @@
     "assets/settings.js",
     "assets/prefsNav.js",
     "assets/forms.js",
+    "assets/access.js",
     "assets/returnTo.js",
     "assets/wayBack.js",
     "test/types.check.js"

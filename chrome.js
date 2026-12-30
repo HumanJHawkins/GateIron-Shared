@@ -200,6 +200,7 @@ function page(opts) {
     + (themed ? '<script src="' + esc(assetUrl(o.assets, 'theme.js')) + '"></script>\n' : '')
     + '<script src="' + esc(assetUrl(o.assets, 'density.js')) + '"></script>\n'
     + '<script src="' + esc(assetUrl(o.assets, 'menu.js')) + '" defer></script>\n'
+    + '<script src="' + esc(assetUrl(o.assets, 'access.js')) + '" defer></script>\n'
     + (o.headHtml || '')
     + '</head>\n<body' + (classes ? ' class="' + esc(classes) + '"' : '') + '>\n'
     + skipLink({ label: o.skipLabel })
