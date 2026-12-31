@@ -1,28 +1,23 @@
 # GateIron Shared
 
-The presentation layer GateIron's sites share: palette, type, the gate mark,
-the top bar, the footer, and the components pages are built from — buttons,
-forms, tables, badges, notices, the account menu. With it, the browser contract
-every site applies alike: one account per tab, and the lint that keeps a site's
-addresses in step with it.
+What GateIron's sites draw and do alike: palette, type, the gate mark, the top bar, the footer, and the components
+pages are built from; one account per tab, and the lint for it; and a site's side of GateIron's organizations,
+preferences and AI agents.
 
 ## Install
 
 ```json
-"gateiron-shared": "https://gateiron.com/packages/gateiron-shared-0.52.1.tgz"
+"gateiron-shared": "https://gateiron.com/packages/gateiron-shared-<version>.tgz"
 ```
 
-GateIron.com serves each version as a file at `https://gateiron.com/packages/gateiron-shared-<version>.tgz`; a
-site installs the newest by its address. npm 12 installs an address only with `allow-remote=root` in the site's
+`node scripts/packages.js status` in GateIron.com names the newest version and each site's. npm 12 installs an address only with `allow-remote=root` in the site's
 `.npmrc` (copied into the image before `npm ci`), which allows the addresses in the site's own package.json alone.
 npm 12 also reports esbuild's install script as blocked: leave it so. esbuild is a dependency because
 `gateiron-minify` runs at the site's build, and it works without that script.
-`node scripts/packages.js status` in GateIron.com names the newest and each site's version.
 
-## Serve the assets
+## Serve the Assets
 
-Everything the chrome references lives under `assets/`, including the
-stylesheet, whose `@font-face` rules resolve relative to itself. One mount:
+Everything the pages reference is under `assets/`. One mount:
 
 ```js
 const path = require('path');
@@ -33,7 +28,7 @@ app.use('/brand', express.static(ASSETS, { maxAge: '365d', immutable: true }));
 Pass the package version as `assets.version` and cache hard. A new release is a
 new address.
 
-## Minify at build
+## Minify at Build
 
 `gateiron-minify` minifies a site's served scripts and stylesheets, and this package's assets, in the
 Docker build. The step is optional: every file works unminified.
@@ -48,7 +43,6 @@ for running a site's tests against what production serves. Each `.js`, `.mjs` an
 minified on its own, never bundled, so imports, an import map and a script's globals keep their
 names. Left as they are: anything under a `vendor/` folder, `*.min.js`, `*.min.css`, and each
 `--skip <path>` (relative to its `<dir>`), for a served file the server also reads or requires.
-esbuild is pinned in this package's dependencies.
 
 ## Test
 
@@ -59,31 +53,20 @@ npm run check:types
 
 ## Docs
 
-Each contract a site builds against has its own page, published at https://GateIron.com/docs/gateiron-shared.
+Published at https://GateIron.com/docs/gateiron-shared.
 
-- [The Bar, Footer and Page](docs/chrome.md): `topBar`, `siteFooter`, `page`, the account menu and its slot, bar and footer sizes
-- [One account per tab](docs/tabs.md): `gateiron-shared/tabs`, `assets/tabs.js` and the lint
-- [Contact form](docs/contact.md)
-- [Theme](docs/theme.md)
-- [Settings page](docs/settings.md)
-- [Preferences navigation](docs/prefs-nav.md)
-- [Back from GateIron](docs/way-back.md): the site's links to GateIron.com pages, and Back to the site there
-- [Confirmation dialog](docs/confirm.md)
-- [Editor and Markdown](docs/editor.md)
-- [Reskinning](docs/reskinning.md)
+- [The Bar, Footer and Page](docs/chrome.md)
+- [Buttons, Forms and Dialogs](docs/components.md): also tables, keyboard help, the contact form, the Google button
+- [Theme and Reskinning](docs/theme.md)
 - [Layout and Density](docs/density.md)
-- [Buttons and Tables](docs/buttons-and-tables.md)
-- [Sign in with Google](docs/google-signin.md)
-- [Forms](docs/forms.md)
-- [Keyboard and Screen Reader Help](docs/access.md)
-- [Where a sign-in returns to](docs/return-to.md)
-- [Preferences](docs/prefs.md): `gateiron-shared/prefs`
-- [The site's copy of organizations and preferences](docs/sync.md): `gateiron-shared/sync`
-- [AI agents](docs/agents.md): `gateiron-shared/agents`
-- [Rules for a shared component](docs/component-rules.md)
-- [Constraints](docs/constraints.md)
-- [What belongs here](docs/scope.md)
-- [Versioning](docs/versioning.md)
+- [Editor and Markdown](docs/editor.md)
+- [Settings Page and Preferences Navigation](docs/settings.md)
+- [One Account per Tab](docs/tabs.md)
+- [Links To and From GateIron](docs/links.md): the way back, and where a sign-in returns to
+- [Preferences](docs/prefs.md)
+- [The Site's Copy of Organizations and Preferences](docs/sync.md)
+- [AI Agents](docs/agents.md)
+- [Changing This Package](docs/contributing.md)
 
 ## AI Statement
 

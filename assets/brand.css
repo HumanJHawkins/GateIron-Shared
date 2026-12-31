@@ -144,7 +144,7 @@ select {
 }
 .field-hint { color: var(--text-muted); font-size: 0.85rem; margin: 0.25rem 0 0; }
 label .field-hint { display: block; font-weight: 400; margin: 0; }
-/* The form rules (docs/forms.md; assets/forms.js). */
+/* The form rules (docs/components.md; assets/forms.js). */
 .required-mark { color: var(--urgent); font-weight: 700; }
 .required-note { margin: 0 0 0.1rem; font-size: 0.88rem; color: var(--text-muted); }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--urgent); }

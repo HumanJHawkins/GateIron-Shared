@@ -1,9 +1,15 @@
+---
+title: Preferences
+description: How a site reads and changes a person's GateIron preferences.
+group: Building
+order: 80
+---
 # Preferences
 
 `gateiron-shared/prefs` reads and changes a person's GateIron preferences for a site, caches the answers and keeps
 answering from the cache while GateIron is unreachable. It needs no database: give it a key-value store to keep the
-cache across restarts, or none to keep it in memory. Node's built-ins only. A site that keeps GateIron's
-organizations too uses `sync`, whose `prefs` are these.
+cache across restarts, or none to keep it in memory. A site that keeps GateIron's
+organizations too uses [`sync`](sync.md), whose `prefs` are these.
 
 ```js
 const { createPrefs } = require('gateiron-shared/prefs');
@@ -31,7 +37,7 @@ await p.stop();
 - The feed marks a person's entries stale when their preferences or memberships change, and each poll refreshes up
   to 50 of them; an organization's default or lock makes every entry check again at its next read. `poll()` reads
   the feed at once. `opts.fetch`, `opts.pollMs` and `opts.log` replace the defaults.
-- The feed's cursor is the store's `cursor` key. A cursor GateIron no longer holds answers 410 with the feed's
-  top as `next`; the client moves there and marks every cached person stale, so each is fetched again at its next
-  read. A site reading `/api/v1/changes` itself does the same. A test that points one store at a fresh GateIron
-  database clears `cursor` first, or its first poll starts past the new feed.
+- A site reading `/api/v1/changes` itself answers a 410 as this does: it moves its cursor to the `next` given and
+  fetches every cached person again at their next read.
+- The feed's cursor is the store's `cursor` key. A test that points a used store at a fresh GateIron database clears it
+  first, or its first poll starts past the new feed.

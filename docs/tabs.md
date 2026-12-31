@@ -1,12 +1,18 @@
-# One account per tab
+---
+title: One Account per Tab
+description: How a browser holding several accounts keeps each tab on its own, and the lint for a site's addresses.
+group: Building
+order: 65
+---
+# One Account per Tab
 
-A browser holds several accounts and each tab acts as its own (GateIron.com/docs/shared/sign-in-for-products,
-Several accounts on one browser). The site mints
+A browser holds several accounts and each tab acts as its own. The site mints
 an opaque key per browser and account and keeps the list in two readable cookies
 (the keys signed in here; the keys signed out here). Where the accounts are kept,
 how many (GateIron's are 5), and what a sign-in or sign-out writes stay the
 site's. `gateiron-shared/tabs` is the server half, `assets/tabs.js`
-the browser half.
+the browser half. Which account a tab naming none is, and what a tab does when its account signs out, are in
+[Sign-In for Products](https://GateIron.com/docs/shared/sign-in-for-products), Several accounts on one browser.
 
 A tab's account is the start of its address: `/u/<key>/shop/cart`. The server
 takes the prefix off before any route sees it and gives every page
@@ -15,10 +21,7 @@ uses (link, form, `fetch`, XHR, `location.href = 'next'`, `pushState`) carries t
 account with nothing wrapped. A page is under its prefix while the browser holds
 more than one account, or its account is not the default; otherwise under none.
 
-Which account a tab naming none is, and what a tab does when its account signs out:
-GateIron.com/docs/shared/sign-in-for-products, Several accounts on one browser. This module builds it.
-
-## The server
+## The Server
 
 ```js
 const tabs = require('gateiron-shared/tabs');
@@ -62,9 +65,9 @@ app.use((req, res, next) => {
   answered 401, never a redirect to sign in and never the default.
 - `withPath(to, key)` is `to` under `key` (or under none); `stripPath(url)` the
   reverse. `pathFor(tab, keys, default)` is the prefix a page belongs under.
-- While sites move, `readTab` also reads `au` and the site's `header` (pass it)
-  and the Referer's `au`; an old address naming `au` is moved under the prefix by
-  `pathFor`'s redirect.
+- `readTab` also reads an `au` parameter, and the `header` a site passes, from
+  addresses made before the site used the path; `pathFor` moves such a page under
+  its prefix.
 
 The site's rules:
 
@@ -104,15 +107,15 @@ The site's rules:
 - Cookie helpers: `readList(req, name)` reads `name` or `__Host-name`;
   `cookieName(name, secure)` is the one to write.
 
-## The browser
+## The Browser
 
 ```html
 <meta name="gateiron-tab" content="<the key this page was drawn as, or empty>">
-<script src="/brand/tabs.js?v=0.22.5" data-gateiron-tabs data-mode="path"
+<script src="/brand/tabs.js?v=<version>" data-gateiron-tabs
   data-keys-cookie="nhKeys" data-channel="nothangman-tabs"></script>
 ```
 
-Or `GateIronTabs.start({ mode: 'path', keysCookie, channel, meta, keyPattern,
+Or `GateIronTabs.start({ keysCookie, channel, meta, keyPattern,
 signOutSelector, onSignedOut })` from the site's first script. It touches no
 request. It tells the site's other tabs when an account signs out (a form
 matching `signOutSelector`, `form[action*="logout"]`, or `leaving()` before a
@@ -123,8 +126,7 @@ in here; sessionStorage keeps the account the tab last had at each address,
 prefix or not, so Back or Reload to one from before the move goes under that
 prefix too. All of this needs the tab's key: a page drawn without the meta's key
 (one served ahead of the session) calls `adopt(key)` once it learns it, or the
-tab stays the default's, and signed out while there is none. A site needs no copy of its own. `history.state` is the site's alone. And a
-link or history entry meaning this page (`""`, `?page=2`, `#main`), which the
+tab stays the default's, and signed out while there is none. `history.state` is the site's alone. A link or history entry meaning this page (`""`, `?page=2`, `#main`), which the
 base would send to the front page, stays on the page.
 
 `window.GateIronTab`: `key()`; `adopt(key)`; `forget()`; `address(url)`, an
@@ -132,7 +134,7 @@ address under this tab's key; `as(url, key)`, under another account's;
 `unmarked(url)`, under none; `leaving()`. Each takes any address of this site,
 relative or not, resolved against the page's base.
 
-## The lint
+## The Lint
 
 ```js
 // eslint.config.js
@@ -158,9 +160,3 @@ files, `rootRelative(html, allow)` returns `[{ attr, url, line }]` for a test;
 it skips the page's own `<base href="/">`. Run it over the HTML the site renders
 too (each page a test signs in to), which finds what the lint cannot. `rel`,
 `rootRelative` and `STATIC` also import by name.
-
-## Tabs from before the path
-
-The browser's `mode: 'param'` left in 0.30.0. `readTab` still reads `au` and a
-site's header, from tabs and addresses made before a site moved, and `pathFor`
-moves such a page under its prefix.

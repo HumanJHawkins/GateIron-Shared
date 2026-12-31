@@ -1,9 +1,15 @@
-# The site's copy of organizations and preferences
+---
+title: The Site's Copy of Organizations
+description: How a site keeps GateIron's organizations, members and classes in its own Postgres.
+group: Building
+order: 85
+---
+# The Site's Copy of Organizations and Preferences
 
 `gateiron-shared/sync` keeps GateIron's organizations, members, product roles, classes and enrollments for the
 organizations linked to a site's product in the site's own Postgres, and caches people's preferences, so the site
-reads them locally and keeps working while GateIron is down. GateIron.com's `docs/shared/ORGS-AND-PREFERENCES.md` is the
-contract. Node's built-ins only; the site passes its Postgres client.
+reads them locally and keeps working while GateIron is down. The contract is
+[Organizations and Preferences](https://GateIron.com/docs/shared/orgs-and-preferences).
 
 ```js
 const { createSync } = require('gateiron-shared/sync');
@@ -26,14 +32,13 @@ await sync.stop();
 - `query(sql, params)` answers pg's result or an array of rows; `tx(fn)` runs `fn(client)` in one transaction,
   `client.query` the same.
 - Tables: `gi_org`, `gi_org_domain` (verified domains only), `gi_membership`, `gi_member_role` (this product's
-  roles), `gi_class`, `gi_enrollment`, each with `root_id`, the payload's fields in snake_case and `synced_at`;
+  roles), `gi_role_grant` (a person's roles on an organization or a part of it), `gi_class`, `gi_enrollment`, each with `root_id`, the payload's fields in snake_case and `synced_at`;
   `gi_pref_cache`; `gi_sync_state` (the cursor, the roots awaiting a snapshot, the registry, the last
   reconciliation). A site's own tables point
   at `gi_org.id` without a foreign key: the copy deletes what GateIron deleted.
-- Events are applied in seq order, the cursor saved in the same transaction. A first start or a `410` takes every
-  linked organization's snapshot and reads on. A newly linked organization is snapshotted, kept as awaiting with
-  the cursor until its snapshot is applied and retried at the start of each poll; an ended link drops its rows. `reconcile()` matches every linked organization to its snapshot and drops the rest.
-- `prefs` is `gateiron-shared/prefs` ([Preferences](prefs.md)) with its cache in `gi_pref_cache` and `gi_sync_state`.
+- An organization newly linked to the product arrives whole, and one whose link ends loses its rows. `reconcile()`
+  matches every linked organization to GateIron's and drops the rest.
+- `prefs` is [Preferences](prefs.md), its cache kept in these tables.
 - `poll()`, `reconcile()` and `resync()` run a step at once. `opts.fetch`, `opts.pollMs` and `opts.log` replace
   the defaults.
 - Its test needs a Postgres server it may create a database on: `GI_SYNC_TEST_URL`, else the local devstack's.

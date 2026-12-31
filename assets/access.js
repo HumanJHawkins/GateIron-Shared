@@ -1,4 +1,4 @@
-// THE KEYBOARD'S PLACE AND WHAT A SCREEN READER HEARS (docs/access.md). Loaded with defer on every page, it
+// THE KEYBOARD'S PLACE AND WHAT A SCREEN READER HEARS (docs/components.md). Loaded with defer on every page, it
 // 1. gives the focus back when a page's script takes it away: a button turned off while it saves has it again once it
 //    is on, and one that went away with its row leaves it on the row that took its place, else on the heading above;
 // 2. ties a refusal to its field: GateIronAccess.refuse(field, note), the note being the element that shows the words;
