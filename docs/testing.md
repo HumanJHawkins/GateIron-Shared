@@ -1,3 +1,10 @@
+---
+title: Browsers for Tests
+description: How a site's tests start a headless Firefox or Chromium that is limited in memory and gone afterwards.
+group: Building
+order: 98
+---
+
 # Browsers for Tests
 
 `gateiron-shared/testing` starts a headless Firefox or Chromium for a site's tests. The site's own driver connects to it and
