@@ -206,7 +206,7 @@
    Cozy, Medium or Compact (docs/density.md): density.js puts the one that applies on
    <html data-gi-density>, from the person's value for the pointer in use (data-gi-density-touch, -mouse) or that
    pointer's default. Without the script, Compact where the only pointer is fine and hovers (a mouse or trackpad, no
-   touchscreen) and Cozy elsewhere, as SAP Fiori's Cozy and Compact. Text never changes size with the density;
+   touchscreen) and Cozy elsewhere. Text never changes size with the density;
    the lab's steps below move control text too. */
 :root {
   --gi-control-h: 0px;           /* a button's or field's least height, above --gi-target-min */
@@ -610,7 +610,7 @@
 .btn-primary { background: var(--accent); color: var(--accent-on); }
 .btn-primary:hover { background: var(--accent-hover); color: var(--accent-on); }
 
-/* Every button is solid (Jeff, 2026-10-12: consistency, and solid is preferred); .btn-secondary is
+/* Every button is solid; .btn-secondary is
    kept as a name so existing markup needs no change. */
 .btn-secondary { background: var(--accent); color: var(--accent-on); }
 .btn-secondary:hover { background: var(--accent-hover); color: var(--accent-on); }

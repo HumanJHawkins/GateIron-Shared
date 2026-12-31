@@ -45,14 +45,13 @@
 .editor-link .btn { margin: 0; white-space: nowrap; }
 .editor-area .tiptap { min-height: 8rem; max-height: 70vh; overflow-y: auto; padding: 0.55rem 0.7rem; outline: none;
   line-height: 1.55; }
-/* The bottom edge drags larger (Jeff, 2026-11-02, NUE-1366); New Request's details start larger. */
+/* The bottom edge drags larger. */
 .editor-area .tiptap { resize: vertical; }
 .editor-area .tiptap[style*="height"] { max-height: none; }
 .editor-area .tiptap a { cursor: text; }
 .editor-say { margin: 0; padding: 0.3rem 0.7rem; border-top: 1px solid var(--border-color); color: var(--urgent); font-size: 0.85rem; }
 @media (max-width: 560px) { .editor-link { grid-template-columns: 1fr; left: -6rem; } }
 
-/* What ProseMirror needs of a page, which Tiptap would otherwise inject as a <style> a strict CSP refuses. */
 /* What ProseMirror needs of a page, which Tiptap would otherwise inject as a <style> the CSP refuses. */
 .ProseMirror { position: relative; word-wrap: break-word; white-space: pre-wrap; white-space: break-spaces;
   font-variant-ligatures: none; font-feature-settings: "liga" 0; }
@@ -70,5 +69,3 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 @keyframes ProseMirror-cursor-blink { to { visibility: hidden; } }
 .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
 .tiptap .tableWrapper { overflow-x: auto; }
-
-/* The way out of the GateIron account, at the foot of the profile (NUE-374). */

@@ -293,14 +293,14 @@ function pasteRetag(doc, el, tag) {
 let editorLoading = null;
 const editors = new Set();
 
-// The Markdown reader the editor uses, with what src/markdown.js leaves out
+// The Markdown reader the editor uses, with what markdown.js leaves out
 // switched off too, so text from before the editor keeps every character.
 // Inline code and fenced blocks are on, as there.
 function editorMarked() {
   const md = new window.Tiptap.Marked({ gfm: true, breaks: true });
   const off = () => undefined;
   md.use({ tokenizer: { code: off, blockquote: off, hr: off, html: off, lheading: off, def: off, tag: off,
-    // Fences of backticks only, as src/markdown.js: a line of tildes is a divider.
+    // Fences of backticks only, as markdown.js: a line of tildes is a divider.
     fences: (src) => (/^ {0,3}~/.test(src) ? undefined : false),
     del: (src) => (src.startsWith('~~') ? false : undefined),
     link: (src) => (src.startsWith('!') ? undefined : false) } });

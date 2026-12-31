@@ -183,11 +183,8 @@ function page(opts) {
   refuseRenamed(o, 'page', { body: 'bodyHtml', head: 'headHtml', actions: 'actionsHtml' });
   const classes = [o.density === 'compact' ? 'gi-compact' : '', o.bodyClass || ''].filter(Boolean).join(' ');
   if (/** @type {any} */ (o).darkMode !== undefined) { throw new Error('gateiron-shared: page takes theme since 0.23.0, not darkMode (\'auto\' is theme: true)'); }
-  // Light unless the page asks. A product whose users arrive worried - a help
-  // desk, a classroom - reads better bright, and GateIron has only ever had
-  // paper, so a theme is opt-in. theme: true is this browser's last choice on
-  // the site (System until one is made); 'system', 'light' or 'dark' is the
-  // site's stored one.
+  // Light unless the page asks. theme: true is this browser's last choice on the site (Light until one is made);
+  // 'system', 'light' or 'dark' is the site's stored one.
   const stored = THEMES.includes(o.theme) ? o.theme : '';
   const themed = stored || o.theme === true;
   // The person's ui.reduceMotion: reduce or full; system (or none) leaves it to the device.
