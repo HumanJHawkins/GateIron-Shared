@@ -222,6 +222,8 @@ test('a theme is opt-in: theme.js only when asked, the stored choice on <html>',
 test('the bar carries both gates, the theme showing one; the footer only the light', () => {
   const bar = brand.topBar({ product: 'GateIron, LLC', mark: 'gate', assets: ASSETS });
   assert.ok(bar.includes('class="gi-gate-on-light" src="/brand/gate-dark.png?v=7"') && bar.includes('class="gi-gate-on-dark" src="/brand/gate-light.png?v=7"'));
+  const imgs = (bar + brand.siteFooter({ brand: 'gateiron', assets: ASSETS })).match(/<img[^>]*gate-[^>]*>/g) || [];
+  assert.ok(imgs.length === 3 && imgs.every((i) => i.includes(' loading="lazy"')), 'each is fetched only when it shows');
 });
 
 test('a footer with nothing to show is no footer, and one with only fine print has no empty grid', () => {

@@ -57,10 +57,11 @@ function refuseRenamed(o, where, names) {
  * The GateIron gate, in the tone that shows on the given ground: 'light' for a dark ground, 'dark'
  * for a light one, 'bar' for the bar, whose ground follows the theme (both, one hidden by CSS).
  * `alt` is empty - the wordmark beside it already names the company.
+ * Lazy, so a browser fetches neither the one the theme hides nor the footer's until it is near.
  * @param {Assets | null | undefined} assets @param {'light' | 'dark' | 'bar'} tone @returns {string}
  */
 function gateMark(assets, tone) {
-  const img = (file, cls) => '<img' + (cls ? ' class="' + cls + '"' : '') + ' src="' + esc(assetUrl(assets, file)) + '" alt="" width="148" height="96">';
+  const img = (file, cls) => '<img' + (cls ? ' class="' + cls + '"' : '') + ' src="' + esc(assetUrl(assets, file)) + '" alt="" width="148" height="96" loading="lazy">';
   if (tone === 'bar') { return img('gate-dark.png', 'gi-gate-on-light') + img('gate-light.png', 'gi-gate-on-dark'); }
   return img(tone === 'light' ? 'gate-light.png' : 'gate-dark.png');
 }

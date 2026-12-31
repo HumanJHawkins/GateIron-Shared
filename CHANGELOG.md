@@ -3,6 +3,12 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.56.2 — 2026-12-30
+
+- The gate is fetched only when it shows (GN-3620): a browser skips the one the theme hides, and the footer's until it is
+  near. A site gets this in `topBar`, `siteFooter` and `page` with nothing to change; one that writes the gate's `<img>`
+  itself adds `loading="lazy"`.
+
 ## 0.56.1 — 2026-12-30
 
 - `access.js`: a control that lets go of the focus itself (`blur()`, a phone's Done) is not given it back at the next
