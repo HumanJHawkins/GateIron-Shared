@@ -1,6 +1,6 @@
 {
   "name": "gateiron-shared",
-  "version": "0.56.2",
+  "version": "0.57.0",
   "description": "GateIron's house style: palette, faces, top bar, footer and components, shared by every GateIron site.",
   "license": "MIT",
   "author": "GateIron, LLC",
@@ -26,7 +26,8 @@
     "./prefs": "./prefs.js",
     "./possessive": "./assets/possessive.js",
     "./agents": "./agents.js",
-    "./mcp": "./mcp.js"
+    "./mcp": "./mcp.js",
+    "./testing": "./testing.js"
   },
   "bin": {
     "gateiron-minify": "minify.js"
@@ -42,6 +43,7 @@
     "agents.js",
     "mcp.js",
     "minify.js",
+    "testing.js",
     "assets",
     "docs",
     "README.md",

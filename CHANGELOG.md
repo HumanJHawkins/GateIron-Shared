@@ -3,6 +3,13 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## 0.57.0 — 2026-12-30
+
+- New `gateiron-shared/testing` (GN-3261, docs/testing.md): `launch('firefox' | 'chromium', { pointer, memory, args, prefs })`
+  starts a headless browser for a site's tests, under a memory limit where there is systemd, and ends it with its profile
+  on close, exit or a signal. What a killed run left goes at the next launch in any project. Each site keeps its own driver
+  for what a test does in the page.
+
 ## 0.56.2 — 2026-12-30
 
 - The gate is fetched only when it shows (GN-3620): a browser skips the one the theme hides, and the footer's until it is

@@ -66,6 +66,7 @@ Published at https://GateIron.com/docs/gateiron-shared.
 - [Preferences](docs/prefs.md)
 - [The Site's Copy of Organizations and Preferences](docs/sync.md)
 - [AI Agents](docs/agents.md)
+- [Browsers for Tests](docs/testing.md)
 - [Changing This Package](docs/contributing.md)
 
 ## AI Statement

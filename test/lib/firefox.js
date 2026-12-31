@@ -1,32 +1,13 @@
 'use strict';
-// Headless Firefox over WebDriver BiDi with Node's own WebSocket: no dependency and no browser download. Resolves to
-// null where Firefox is not installed, and the test skips. (NotUserError's test/browser.mjs is the fuller driver.)
-const { spawn, execFileSync } = require('node:child_process');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-
-const which = (cmd) => { try { return execFileSync('which', [cmd]).toString().trim(); } catch { return null; } };
+// Headless Firefox (../../testing.js) over WebDriver BiDi with Node's own WebSocket: no dependency and no browser download.
+// Resolves to null where Firefox is not installed, and the test skips. (NotUserError's test/browser.mjs is the fuller
+// driver.)
+const { launch } = require('../../testing');
 
 async function firefox() {
-  const bin = process.env.FIREFOX || which('firefox');
-  if (!bin) { return null; }
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-firefox-'));
-  const proc = spawn(bin, ['--headless', '--no-remote', '--profile', profile, '--remote-debugging-port=0'],
-    { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, TMPDIR: profile } });
-  const kill = () => { try { proc.kill('SIGKILL'); } catch { /* gone */ } fs.rmSync(profile, { recursive: true, force: true }); };
-  process.once('exit', kill);
-  const url = await new Promise((resolve, reject) => {
-    let err = '';
-    const timer = setTimeout(() => reject(new Error(`Firefox did not start: ${err}`)), 30000);
-    proc.stderr.on('data', (d) => {
-      err += d;
-      const m = /WebDriver BiDi listening on (ws:\/\/\S+)/.exec(err);
-      if (m) { clearTimeout(timer); resolve(m[1]); }
-    });
-    proc.on('exit', () => reject(new Error(`Firefox exited: ${err}`)));
-  });
-  const ws = new WebSocket(`${url}/session`);
+  const browser = await launch('firefox');
+  if (!browser) { return null; }
+  const ws = new WebSocket(`${browser.url}/session`);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
   let id = 0;
   const waiting = new Map();
@@ -37,7 +18,11 @@ async function firefox() {
     waiting.delete(msg.id);
     if (msg.type === 'error') { reject(new Error(`${msg.error}: ${msg.message}`)); } else { resolve(msg.result); }
   };
+  let closing = false;
+  const away = () => new Error('Firefox went away');
+  ws.onclose = () => { if (!closing) { waiting.forEach((w) => w.reject(away())); waiting.clear(); } };
   const send = (method, params = {}) => new Promise((resolve, reject) => {
+    if (ws.readyState !== WebSocket.OPEN) { reject(away()); return; }
     const n = ++id;
     waiting.set(n, { resolve, reject });
     ws.send(JSON.stringify({ id: n, method, params }));
@@ -70,13 +55,9 @@ async function firefox() {
     /** Runs a function at the start of every page from now on, ahead of the page's own scripts. */
     preload: (fn) => send('script.addPreloadScript', { functionDeclaration: fn.toString() }),
     close: async () => {
-      try { await send('session.end'); } catch { /* already going */ }
-      const exited = proc.exitCode != null ? Promise.resolve() : new Promise((r) => proc.once('exit', r));
-      proc.kill();
-      const timer = setTimeout(() => proc.kill('SIGKILL'), 5000);
-      await exited;
-      clearTimeout(timer);
-      fs.rmSync(profile, { recursive: true, force: true });
+      closing = true;
+      try { await Promise.race([send('session.end'), new Promise((r) => setTimeout(r, 2000))]); } catch { /* already going */ }
+      await browser.close();
     },
   };
 }
