@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { firefox } = require('./lib/firefox');
+const { firefox } = require('../testBrowser');
 
 const ASSET = (f) => fs.readFileSync(path.join(__dirname, '..', 'assets', f));
 const row = (n) => `<li id="r${n}"><a href="#x">Pat ${n}</a> <button type="button" data-remove id="b${n}">Remove</button></li>`;

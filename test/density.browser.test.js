@@ -7,7 +7,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const brand = require('..');
-const { firefox } = require('./lib/firefox');
+const { firefox } = require('../testBrowser');
 
 const ASSET = (f) => fs.readFileSync(path.join(__dirname, '..', 'assets', f));
 const server = http.createServer((req, res) => {

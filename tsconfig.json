@@ -28,6 +28,7 @@
     "agents.js",
     "mcp.js",
     "testing.js",
+    "testBrowser.js",
     "assets/settings.js",
     "assets/prefsNav.js",
     "assets/forms.js",

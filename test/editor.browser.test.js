@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { firefox } = require('./lib/firefox');
+const { firefox } = require('../testBrowser');
 const { FORMATS } = require('./lib/formats');
 
 // GATEIRON_ASSETS: another copy of assets/, as test/minify.test.js runs this file against the minified one.
@@ -94,7 +94,7 @@ test('typing and a button write the textarea as Markdown, and tell its form', as
   await tab.eval(`(() => { window.inputs = 0; document.getElementById('body').addEventListener('input', () => { window.inputs += 1; });
     document.querySelector('.editor').editor.commands.focus('end'); })()`);
   await settle(100);
-  await tab.keys(' ', 'H', 'i');
+  await tab.type(' Hi');
   await settle(100);
   assert.equal(await tab.eval(`document.getElementById('body').value`), 'Some **bold** words. Hi');
   assert.ok(await tab.eval('window.inputs') > 0);

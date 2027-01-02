@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { firefox } = require('./lib/firefox');
+const { firefox } = require('../testBrowser');
 
 const ASSET = (f) => fs.readFileSync(path.join(__dirname, '..', 'assets', f));
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>c</title>

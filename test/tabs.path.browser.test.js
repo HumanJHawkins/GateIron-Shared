@@ -10,7 +10,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const tabs = require('../tabs');
-const { firefox } = require('./lib/firefox');
+const { firefox } = require('../testBrowser');
 
 const A = 'aaaa1111';
 const B = 'bbbb2222';
@@ -275,7 +275,7 @@ test('a page with no prefix keeps the Firefox form state and keyboard use of its
   await tab.keys('');
   assert.equal(await tab.eval('document.getElementById("pick").value'), 'two');
   await tab.eval('(document.getElementById("note").focus(), true)');
-  await tab.keys('h', 'i');
+  await tab.type('hi');
   await tab.reload();
   await loaded(tab, '/form');
   assert.deepEqual(await tab.eval('[document.getElementById("pick").value, document.getElementById("note").value]'), ['two', 'hi']);

@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { firefox } = require('./lib/firefox');
+const { firefox } = require('../testBrowser');
 const { settingsHtml, fromPrefs } = require('../assets/settings.js');
 const { prefsNavHtml } = require('../assets/prefsNav.js');
 

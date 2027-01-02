@@ -3,8 +3,10 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
-## Unreleased
+## 0.58.0 — 2027-01-02
 
+- New `gateiron-shared/testing/browser` (GN-1710, docs/testing.md): `firefox()` drives a page as a person would, with a wait for
+  every change, and `connect()` is the wire to Firefox or Chromium for a driver of a site's own.
 - A setting's name with no spaces wraps on a narrow screen.
 - `initials` keeps an emoji in a name whole.
 

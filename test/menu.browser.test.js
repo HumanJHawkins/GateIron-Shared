@@ -7,7 +7,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const brand = require('..');
-const { firefox } = require('./lib/firefox');
+const { firefox } = require('../testBrowser');
 
 const LONG = 'codehawkins.webmaster@gmail.com';
 const off = (name, email) => ({ name, email, signedIn: false, href: '/in', remove: { label: 'Remove', button: 'remove' } });
