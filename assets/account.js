@@ -43,7 +43,8 @@
     var name = ((person && person.name) || '').trim();
     if (name) {
       var parts = name.split(/\s+/);
-      var letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2);
+      var first = Array.from(parts[0]);
+      var letters = parts.length > 1 ? first[0] + Array.from(parts[parts.length - 1])[0] : first.slice(0, 2).join('');
       return letters.toUpperCase();
     }
     return ((person && person.email) || '?').slice(0, 1).toUpperCase();

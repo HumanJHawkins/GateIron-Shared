@@ -6,6 +6,7 @@ class, or changing what a function returns is a major.
 ## Unreleased
 
 - A setting's name with no spaces wraps on a narrow screen.
+- `initials` keeps an emoji in a name whole.
 
 ## 0.57.0 — 2026-12-30
 

@@ -35,6 +35,7 @@ test('initials: two letters from a name, one from an address', () => {
   assert.equal(brand.initials({ name: 'Ada Lovelace' }), 'AL');
   assert.equal(brand.initials({ name: 'Prince' }), 'PR');
   assert.equal(brand.initials({ name: '  Grace  Brewster  Hopper ' }), 'GH');
+  assert.equal(brand.initials({ name: 'José 🦊' }), 'J🦊');
   assert.equal(brand.initials({ email: 'zoe@example.test' }), 'Z');
   assert.equal(brand.initials({}), '?');
   assert.equal(brand.initials(undefined), '?');
