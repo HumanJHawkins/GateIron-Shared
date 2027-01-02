@@ -7,6 +7,7 @@ class, or changing what a function returns is a major.
 
 - New `gateiron-shared/testing/browser` (GN-1710, docs/testing.md): `firefox()` drives a page as a person would, with a wait for
   every change, and `connect()` is the wire to Firefox or Chromium for a driver of a site's own.
+- New `contactHandler` in `gateiron-shared/contact` (docs/components.md): the contact form's route, for a site that gives it a way to send mail.
 - A setting's name with no spaces wraps on a narrow screen.
 - `initials` keeps an emoji in a name whole.
 

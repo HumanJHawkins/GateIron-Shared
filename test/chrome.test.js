@@ -468,6 +468,35 @@ test('readContact: spam, incomplete, too long, or clean fields', () => {
     { fields: { name: 'Ada', email: 'a@b.co', subject: 'Hi there', message: 'Hello' } });
 });
 
+test('contactHandler mails a good message and answers every other in words', async () => {
+  const mailed = [];
+  let mail = (m) => { mailed.push(m); };
+  const handle = contact.contactHandler({ site: 'Example.com', send: (m) => mail(m) });
+  const post = async (body, method = 'POST') => {
+    const res = { statusCode: 0, body: null, setHeader() {}, end(t) { this.body = JSON.parse(t); } };
+    await handle({ method, body, ip: '192.0.2.1' }, /** @type {any} */ (res));
+    return [res.statusCode, Object.keys(res.body)[0]];
+  };
+  const good = { name: 'Ada', email: 'a@b.co', subject: 'Hi\r\nBcc: all', message: 'Hello' };
+  const logged = console.error;
+  const lines = [];
+  console.error = (l) => lines.push(l);
+  try {
+    assert.deepEqual(await post(good), [200, 'message']);
+    assert.equal(mailed[0].fields.subject, 'Hi Bcc: all');
+    assert.match(mailed[0].text, /Example\.com[^]*Email: {3}a@b\.co[^]*192\.0\.2\.1[^]*Hello/);
+    assert.deepEqual(await post({ ...good, homepage: 'x' }), [200, 'message']);
+    assert.deepEqual(await post(undefined), [400, 'error']);
+    assert.deepEqual(await post(good, 'GET'), [405, 'error']);
+    assert.equal(mailed.length, 1, 'neither was mailed');
+    mail = () => false;
+    assert.deepEqual(await post(good), [500, 'error']);
+    mail = () => { throw Object.assign(new Error('no'), { code: 'EAUTH' }); };
+    assert.deepEqual(await post(good), [500, 'error']);
+    assert.match(lines[1], /EAUTH/);
+  } finally { console.error = logged; }
+});
+
 test('contact.css draws in role tokens only, so it follows the theme', () => {
   const chromeCss = fs.readFileSync(path.join(__dirname, '..', 'assets', 'chrome.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const roles = new Set([...chromeCss.match(/:root\.gi-dark,[^{]*\{([^}]*)\}/)[1].matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]).concat('--field-border'));

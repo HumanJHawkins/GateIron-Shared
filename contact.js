@@ -1,7 +1,7 @@
 'use strict';
 // THE CONTACT FORM, for any GateIron site: contactForm() writes the section (plain data in, escaped
-// HTML out), readContact() and verifyTurnstile() check a submission on the server. The site keeps
-// its own route, rate limit, mail transport and the words it answers with. Styles are
+// HTML out), and contactHandler() answers its posts, with readContact() and verifyTurnstile() for a route
+// of the site's own. The site keeps its route, rate limit and mail transport. Styles are
 // assets/contact.css, behaviour assets/contact.js; both are scoped to .gi-contact.
 const { esc } = require('./chrome.js');
 const { validEmail } = require('./assets/forms.js');
@@ -123,4 +123,46 @@ async function verifyTurnstile(secret, token, ip) {
   } catch { return true; }
 }
 
-module.exports = { contactForm, readContact, verifyTurnstile, LIMITS, DEFAULT_MESSAGES };
+const COULD_NOT = 'Sorry — the message could not be sent right now. Please try again later.';
+
+/**
+ * The form's route, after a parser of urlencoded bodies and the site's rate limit: every answer is { message } or { error }.
+ * `send` mails the message and throws, or answers false where mail is off; `text` is the whole mail, naming `site`, and `sent` what
+ * the visitor reads.
+ * @param {{ site: string, send: (mail: { fields: { name: string, email: string, subject: string, message: string }, text: string }, req: any) => any,
+ *   turnstileSecret?: string | null, sent?: string }} opts
+ * @returns {(req: any, res: import('node:http').ServerResponse) => Promise<void>}
+ */
+function contactHandler({ site, send, turnstileSecret, sent = DEFAULT_MESSAGES.sent }) {
+  const answer = (res, status, body) => {
+    res.statusCode = status;
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify(body));
+  };
+  return async (req, res) => {
+    if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return answer(res, 405, { error: 'Method not allowed.' }); }
+    const got = readContact(req.body);
+    if (got.spam) { return answer(res, 200, { message: sent }); }
+    if (got.problem) {
+      return answer(res, 400, { error: got.problem === 'too-long' ? 'One or more fields is too long. Please shorten it a little.'
+        : 'Please complete every field with a valid email address.' });
+    }
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    if (!await verifyTurnstile(turnstileSecret, String(req.body['cf-turnstile-response'] || ''), ip)) {
+      return answer(res, 400, { error: 'Human verification failed. Please reload the page and try again.' });
+    }
+    const { name, email, subject, message } = got.fields;
+    const text = 'New message from the ' + site + ' contact form.\n\n' + `Name:    ${name}\nEmail:   ${email}\nSubject: ${subject}\n`
+      + `Sent:    ${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC\nIP:      ${ip}\n` + '-'.repeat(48) + '\n\n' + message + '\n';
+    try {
+      if (await send({ fields: got.fields, text }, req) === false) { throw new Error('mail is not configured'); }
+    } catch (e) {
+      // EAUTH and ETIMEDOUT need different fixes, so the log names the SMTP answer.
+      console.error('contact: ' + ['code', 'command', 'response', 'message'].filter((k) => e?.[k]).map((k) => k + '=' + e[k]).join(' '));
+      return answer(res, 500, { error: COULD_NOT });
+    }
+    answer(res, 200, { message: sent });
+  };
+}
+
+module.exports = { contactForm, contactHandler, readContact, verifyTurnstile, LIMITS, DEFAULT_MESSAGES };

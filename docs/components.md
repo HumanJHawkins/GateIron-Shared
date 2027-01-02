@@ -79,21 +79,23 @@ it to every page, with `defer`.
 ## Contact Form
 
 Four fields, a hidden field for bots, optional Cloudflare Turnstile, and a status line. The site keeps its route, its
-rate limit, how it sends the mail and the words it answers with.
+rate limit and how it sends the mail.
 
 ```js
-const { contactForm, readContact, verifyTurnstile } = require('gateiron-shared/contact');
+const { contactForm, contactHandler } = require('gateiron-shared/contact');
 
 // the page
 html = contactForm({ action: '/contact', title: 'What can we do for you?', turnstileSiteKey: '...' });
 
 // the route
-const got = readContact(req.body);          // { spam } | { problem } | { fields }
-if (got.spam) return res.json({ message: 'Sent.' });
-if (got.problem) return res.status(400).json({ error: myWords[got.problem] });   // 'incomplete' or 'too-long'
-if (!await verifyTurnstile(secret, req.body['cf-turnstile-response'], req.ip)) ...
-// send got.fields your own way; answer { message } or { error }
+app.all('/contact', express.urlencoded({ extended: false, limit: '256kb' }), limit, contactHandler({
+  site: 'Example.com', turnstileSecret,
+  send: ({ fields, text }, req) => mail.send({ to: us, subject: fields.subject, text, replyTo: { address: fields.email, name: fields.name } }),
+}));
 ```
+
+`send` throws, or answers `false` where mail is off, and the visitor is told that the message could not be sent. `sent` is the words
+for one that was. `readContact` and `verifyTurnstile` are the checks alone, for a route that answers otherwise.
 
 Load `contact.css`, and `contact.js` and `forms.js` with `defer`. Every option is listed above `contactForm` in
 `contact.js`, and every custom property at the top of `assets/contact.css`. `backdrop` is an inline style: a site whose
