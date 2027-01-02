@@ -568,6 +568,7 @@
 .gi-account-menu a:hover,
 .gi-account-menu button:hover { background: var(--surface-2); }
 .gi-account-menu form { margin: 0; }
+.gi-account-menu form > button[type="submit"] { margin-top: 0; }
 .gi-account-menu [hidden] { display: none; }
 /* The other accounts signed in on this browser, each with its avatar (account.js). */
 .gi-account-menu .gi-account-switch { display: flex; align-items: center; gap: 0.55rem; }

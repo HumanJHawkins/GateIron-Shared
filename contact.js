@@ -82,15 +82,13 @@ function contactForm(opts) {
     + '</div></section>';
 }
 
-const stripTags = (v) => String(v).replace(/<[^>]*>/g, '');
-const oneLine = (v) => stripTags(v).replace(/[\r\n]+/g, ' ').trim();
 
 /**
  * A posted form, checked. One of:
  *   { spam: true }                      the hidden field was filled: answer as sent, send nothing
+ *   { problem: 'too-long' }             a field is over its limit, as it came
  *   { problem: 'incomplete' }           a field is empty or the address is not one
- *   { problem: 'too-long' }             a field is over its limit
- *   { fields: { name, email, subject, message } }   tags stripped, name and subject on one line
+ *   { fields: { name, email, subject, message } }   as typed, name and subject on one line: escape them in HTML
  * @param {Record<string, any> | null | undefined} body
  * @returns {{ spam: true, problem?: undefined, fields?: undefined } | { problem: 'incomplete' | 'too-long', spam?: undefined, fields?: undefined }
  *   | { fields: { name: string, email: string, subject: string, message: string }, spam?: undefined, problem?: undefined }}
@@ -98,12 +96,12 @@ const oneLine = (v) => stripTags(v).replace(/[\r\n]+/g, ' ').trim();
 function readContact(body) {
   const b = body || {};
   if (b.homepage) { return { spam: true }; }
-  const f = {
-    name: oneLine(b.name || ''), email: String(b.email || '').trim(),
-    subject: oneLine(b.subject || ''), message: stripTags(b.message || '').trim(),
-  };
+  const typed = (k) => (typeof b[k] === 'string' ? b[k] : '');
+  // Before anything reads them: a parser lets in far more than a field may hold.
+  if (Object.keys(LIMITS).some((k) => typed(k).length > LIMITS[k])) { return { problem: 'too-long' }; }
+  const oneLine = (k) => typed(k).replace(/[\r\n]+/g, ' ').trim();
+  const f = { name: oneLine('name'), email: typed('email').trim(), subject: oneLine('subject'), message: typed('message').trim() };
   if (!f.name || !f.subject || !f.message || !validEmail(f.email)) { return { problem: 'incomplete' }; }
-  if (Object.keys(LIMITS).some((k) => f[k].length > LIMITS[k])) { return { problem: 'too-long' }; }
   return { fields: f };
 }
 

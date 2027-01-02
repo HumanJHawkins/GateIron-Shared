@@ -48,13 +48,16 @@
     "testBrowser.js",
     "assets",
     "docs",
+    "*.d.ts",
     "README.md",
     "CHANGELOG.md",
     "NOTICE"
   ],
   "scripts": {
     "test": "node --test test/*.test.js",
-    "check:types": "tsc -p tsconfig.json"
+    "check:types": "tsc -p tsconfig.json",
+    "prepack": "tsc -p tsconfig.json --noEmit false --declaration --emitDeclarationOnly",
+    "postpack": "rm -f *.d.ts assets/*.d.ts test/*.d.ts"
   },
   "engines": {
     "node": ">=20"

@@ -41,6 +41,13 @@ test('asTyped: any words draw exactly as written', () => {
   }
 });
 
+test('hostile text takes no time, and a fence nobody closed is kept to the end', () => {
+  const started = Date.now();
+  for (const c of ['`', '```a\n', '\n', ' \n']) { literalTyping(c.repeat(100000)); asTyped('a' + c.repeat(100000)); }
+  assert.ok(Date.now() - started < 2000, (Date.now() - started) + ' ms');
+  assert.equal(literalTyping('5*3\n```\n5*3\n'), '5\\*3\n```\n5*3\n');
+});
+
 test('checklist: boxes numbered with their keys; taskLines and shapeOf agree on them', () => {
   const src = '- [ ] one\n- [x] two\n- [ ] one\n\n1. [ ] not a box';
   const html = renderMarkdown(src);

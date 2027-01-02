@@ -8,7 +8,7 @@ order: 98
 # Browsers for Tests
 
 `gateiron-shared/testing/browser` starts a headless Firefox or Chromium for a site's tests and drives it, with nothing to
-install.
+install. It needs Node 22 or later; `launch` alone, and the rest of the package, Node 20.
 
 ```js
 const { firefox, KEY } = require('gateiron-shared/testing/browser');

@@ -39,7 +39,8 @@ Not here:
 8. **No asset address written out.** `assetUrl({ base, version }, name)` builds them all.
 
 The code is CommonJS with no build step, and its types are JSDoc, checked by `npm run check:types`. Keep
-`module.exports` a plain list of names, so ES modules can import them by name.
+`module.exports` a plain list of names, so ES modules can import them by name. `npm pack` writes each file's `.d.ts` from them, for a
+TypeScript site, and removes it again.
 
 ## Versioning
 

@@ -464,8 +464,18 @@ test('readContact: spam, incomplete, too long, or clean fields', () => {
   assert.deepEqual(contact.readContact({ homepage: 'x', name: 'a' }), { spam: true });
   assert.deepEqual(contact.readContact({ name: 'A', email: 'nope', subject: 's', message: 'm' }), { problem: 'incomplete' });
   assert.deepEqual(contact.readContact({ name: 'A', email: 'a@b.co', subject: 's', message: 'x'.repeat(50001) }), { problem: 'too-long' });
-  assert.deepEqual(contact.readContact({ name: ' <b>Ada</b>\n', email: ' a@b.co ', subject: 'Hi\r\nthere', message: '<p>Hello</p> ' }),
-    { fields: { name: 'Ada', email: 'a@b.co', subject: 'Hi there', message: 'Hello' } });
+  assert.deepEqual(contact.readContact({ name: ' Ada\n', email: ' a@b.co ', subject: 'Hi\r\nthere', message: 'x<y, 1 < 2 and 3 > 2 in <b> ' }),
+    { fields: { name: 'Ada', email: 'a@b.co', subject: 'Hi there', message: 'x<y, 1 < 2 and 3 > 2 in <b>' } });
+  assert.deepEqual(contact.readContact({ name: ['A', 'B'], email: 'a@b.co', subject: 's', message: 'm' }), { problem: 'incomplete' });
+});
+
+test('readContact: a hostile message takes no time', () => {
+  const started = Date.now();
+  for (const c of ['<', ' ', '\n', '<a ', '@']) {
+    for (const n of [49000, 250000]) { contact.readContact({ name: c.repeat(n), email: c.repeat(n), subject: c.repeat(n), message: c.repeat(n) }); }
+    contact.readContact({ name: 'A', email: c.repeat(250), subject: 's', message: c.repeat(49990) });
+  }
+  assert.ok(Date.now() - started < 1000, (Date.now() - started) + ' ms');
 });
 
 test('contactHandler mails a good message and answers every other in words', async () => {

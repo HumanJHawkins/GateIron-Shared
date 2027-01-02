@@ -8,6 +8,14 @@ class, or changing what a function returns is a major.
 - New `gateiron-shared/testing/browser` (GN-1710, docs/testing.md): `firefox()` drives a page as a person would, with a wait for
   every change, and `connect()` is the wire to Firefox or Chromium for a driver of a site's own.
 - New `contactHandler` in `gateiron-shared/contact` (docs/components.md): the contact form's route, for a site that gives it a way to send mail.
+- **Security:** `readContact` refuses an over-long field before reading it. One message of 60,000 `<` held a site's process for 5 seconds.
+  Every site with a contact form should update.
+- `readContact` gives what was typed, `1 < 2 and 3 > 2` included; it took out whatever looked like a tag. A site that puts a field in HTML
+  escapes it.
+- `literalTyping`, `asTyped` and the agents' `read_doc` take a time in step with the length of a hostile text. A code fence nobody closed is
+  code to the end of the text, as Markdown draws it.
+- The package carries its types (`.d.ts`), so a TypeScript site needs no `allowJs`.
+- An account menu's entry that is a form has no gap above it.
 - A setting's name with no spaces wraps on a narrow screen.
 - `initials` keeps an emoji in a name whole.
 

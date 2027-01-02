@@ -8,8 +8,9 @@
   // What people type that Markdown would swallow is read as typed, outside code and web addresses, which stay
   // exactly as typed: a line of tildes (a divider, never a fence), a line of only * - or _ (never an empty list),
   // an asterisk between two letters or digits or beside a slash (5*3, src/**/*.ts), and a backtick between two
-  // letters (can`t ... won`t is never code).
-  const KEEP_BLOCKS = /(^ {0,3}(`{3,})[^\n]*\n[\s\S]*?^ {0,3}\2`*[ \t]*$|(?:https?:\/\/|www\.|mailto:)\S+)/gm;
+  // letters (can`t ... won`t is never code). A fence nobody closed runs to the end, as Markdown draws it, and that and
+  // (?!`) keep a page of backticks from being read again from each one.
+  const KEEP_BLOCKS = /(^ {0,3}(`{3,})(?!`)[^\n]*\n(?:[\s\S]*?^ {0,3}\2`*[ \t]*$|[\s\S]*)|(?:https?:\/\/|www\.|mailto:)\S+)/gm;
   const KEEP_SPANS = /(`+)[^`]*?\1/g;
   const around = (text, re, fn) => {
     let out = '';

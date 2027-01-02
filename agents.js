@@ -73,7 +73,7 @@ function docsToolsFor(opts, f) {
       input: { type: 'object', properties: { page: { type: 'string', description: 'The page, as search_docs names it, such as shared/agents-for-products.' },
         section: { type: 'string', description: 'A section of the page, as search_docs names it.' } }, required: ['page'] },
       run: async ({ page, section }, _caller, { signal }) => {
-        const p = String(page || '').toLowerCase().replace(/^\/+|\/+$/g, '');
+        const p = String(page || '').toLowerCase().replace(/^\/+|(?<!\/)\/+$/g, '');
         const parts = p.split('/');
         if (!/^[a-z0-9-]+\/[a-z0-9._/-]+$/.test(p) || !sites.includes(parts[0]) || parts.some((x) => x === '.' || x === '..')) {
           throw new ToolError('read_doc reads pages under ' + list + ' only.');

@@ -23,7 +23,7 @@ const keyOf = (/** @type {string} */ raw) => {
   return h.toString(36);
 };
 const plainOf = (children) => children.map((c) => (c.type === 'text' || c.type === 'code_inline' || c.type === 'text_special'
-  ? c.content : c.type === 'html_inline' ? (c.meta && c.meta.plain) || c.content.replace(/<[^>]*>/g, '') : c.type.endsWith('break') ? ' ' : ''))
+  ? c.content : c.type === 'html_inline' ? (c.meta && c.meta.plain) || c.content.replace(/<[^<>]*>/g, '') : c.type.endsWith('break') ? ' ' : ''))
   .join('').replace(/\s+/g, ' ').trim();
 
 /**
@@ -102,8 +102,8 @@ const renderMarkdown = (source, { newTab = true } = {}) => standard(newTab !== f
  * @type {(words: string | null | undefined) => string} */
 const asTyped = (words) => String(words ?? '')
   .replace(/[\\`*_~=+[\]<&#|]|:(?=\S)|\/(?=\/)/g, '\\$&')
-  .replace(/^(\s*)([-/])|-(?=\d)/gm, (m, lead, mk) => (mk ? `${lead}\\${mk}` : '\\-'))
-  .replace(/^(\s*\d+)([.)])/gm, '$1\\$2');
+  .replace(/^([^\S\n\r\u2028\u2029]*)([-/])|-(?=\d)/gm, (m, lead, mk) => (mk ? `${lead}\\${mk}` : '\\-'))
+  .replace(/^([^\S\n\r\u2028\u2029]*\d+)([.)])/gm, '$1\\$2');
 
 /** Its words with every box unticked, hashed: what a tick checks is unchanged since the page was drawn.
  * @type {(source: string | null | undefined) => string} */

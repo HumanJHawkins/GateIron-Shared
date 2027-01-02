@@ -35,6 +35,7 @@
     "assets/access.js",
     "assets/returnTo.js",
     "assets/wayBack.js",
+    "assets/possessive.js",
     "test/types.check.js"
   ]
 }
