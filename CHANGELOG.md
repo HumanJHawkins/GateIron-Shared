@@ -3,6 +3,10 @@
 Semver. Changing a token's value is a minor. Removing a token, renaming a
 class, or changing what a function returns is a major.
 
+## Unreleased
+
+- A setting's name with no spaces wraps on a narrow screen.
+
 ## 0.57.0 — 2026-12-30
 
 - New `gateiron-shared/testing` (GN-3261, docs/testing.md): `launch('firefox' | 'chromium', { pointer, memory, args, prefs })`
